@@ -62,11 +62,12 @@ def _op_stats(store: RunStore, wheres: Sequence[RunFilter]) -> List[Any]:
 
 
 def _wheres(origin: Optional[str], name: Optional[str], since: float, until: float,
-            with_playground: bool) -> List[RunFilter]:
+            with_playground: bool, environment: Optional[str] = None) -> List[RunFilter]:
     origins: List[Optional[str]] = [origin or None]
     if with_playground and origin == "service" and name:
         origins.append("playground")
-    return [RunFilter(origin=o, name=name or None, since=since, until=until) for o in origins]
+    return [RunFilter(origin=o, name=name or None, since=since, until=until, environment=environment)
+            for o in origins]
 
 
 def _tiles(runs: Sequence[Any]) -> Dict[str, Any]:
@@ -231,18 +232,21 @@ def monitor(
     buckets: int = 24,
     key_ops: Sequence[str] = (),
     with_playground: bool = True,
+    environment: Optional[str] = None,
 ) -> Dict[str, Any]:
-    """The Monitor for one origin (or everything) over ``[since, until)``."""
+    """The Monitor for one origin (or everything) over ``[since, until)``;
+    *environment* keeps one deployment's runs (``""``: the ones that name none)."""
     until = float(until) if until is not None else time.time()
     since = float(since) if since is not None else until - 7 * DAY
     span = max(1.0, until - since)
-    where = _wheres(origin, name, since, until, with_playground)
-    before = _wheres(origin, name, since - span, since, with_playground)
+    where = _wheres(origin, name, since, until, with_playground, environment)
+    before = _wheres(origin, name, since - span, since, with_playground, environment)
     runs = _summaries(store, where)
     prev = _summaries(store, before)
     # how many playground sessions of this service the range holds, counted
     # even when they are left out, so the view can offer them
-    playground = (store.count(RunFilter(origin="playground", name=name, since=since, until=until))
+    playground = (store.count(RunFilter(origin="playground", name=name, since=since, until=until,
+                                        environment=environment))
                   if origin == "service" and name else 0)
 
     avg_run = (sum(r.duration_ms or 0 for r in runs) / len(runs)) if runs else 0.0

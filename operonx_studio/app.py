@@ -2770,7 +2770,25 @@ def build_studio_app(recents: Optional[Recents] = None):
             runbook_run=params.get("runbook_run") or None,
             metadata=meta,
             search=params.get("q") or None,
+            environment=_environment(params.get("environment")),
         )
+
+    def _environment(asked: Any) -> Optional[str]:
+        """The ``environment=`` of a request as ``RunFilter`` wants it: absent
+        is any, a name is that deployment, ``-`` (no name can be it) is the
+        runs that name none."""
+        asked = str(asked or "").strip()
+        return None if not asked else "" if asked == "-" else asked
+
+    def _environments(store: Any, since: Any = None, until: Any = None) -> List[Dict[str, Any]]:
+        """The deployments the store's runs of this range name, by name,
+        the runs that name none last (name ``""``) — what the picker lists."""
+        try:
+            got = store.groups(RunFilter(since=since, until=until), by=["environment"])
+        except Exception:  # noqa: BLE001 — a picker without names still filters by the one picked
+            return []
+        rows = [{"name": g.get("environment") or "", "runs": g["runs"]} for g in got]
+        return sorted(rows, key=lambda r: (not r["name"], r["name"]))
 
     @app.get("/api/p/{pid}/traces")
     def traces(pid: str, local_only: int = 0) -> JSONResponse:
@@ -2804,7 +2822,7 @@ def build_studio_app(recents: Optional[Recents] = None):
         pid: str, origin: str = "", name: str = "", status: str = "", since: str = "",
         until: str = "", version: str = "", job_run: str = "", runbook_run: str = "",
         meta: str = "", q: str = "", order: str = "", limit: str = "", cursor: str = "",
-        with_origins: str = "",
+        with_origins: str = "", environment: str = "",
     ) -> JSONResponse:
         """Runs by filter, one page at a time — the Runs screen's list.
         ``meta=key:value,key:value`` matches metadata; ``q`` searches ids,
@@ -2816,7 +2834,7 @@ def build_studio_app(recents: Optional[Recents] = None):
         params = {k: v for k, v in dict(
             origin=origin, name=name, status=status, since=since, until=until, version=version,
             job_run=job_run, runbook_run=runbook_run, meta=meta, q=q, order=order,
-            limit=limit, cursor=cursor).items() if v}
+            limit=limit, cursor=cursor, environment=environment).items() if v}
         try:
             limit = max(1, min(int(params.get("limit") or 100), 1000))
         except ValueError:
@@ -2832,21 +2850,23 @@ def build_studio_app(recents: Optional[Recents] = None):
         if getattr(pr.store, "primary_error", None):
             out["source_error"] = f"Langfuse did not answer — only this machine's runs are listed ({pr.store.primary_error})"
         if with_origins:
-            got = _origins(pid, since, until)
+            got = _origins(pid, since, until, environment)
             out["origins"] = None if isinstance(got, JSONResponse) else got
+            where = _filter_from({k: v for k, v in dict(since=since, until=until).items() if v})
+            out["environments"] = _environments(pr.store, where.since, where.until)
         return JSONResponse(out)
 
     @app.get("/api/p/{pid}/runs/groups")
     def runs_groups(pid: str, by: str = "origin,name", origin: str = "", name: str = "",
                     status: str = "", since: str = "", until: str = "", runbook: str = "",
-                    runbook_run: str = "", job_run: str = "") -> JSONResponse:
+                    runbook_run: str = "", job_run: str = "", environment: str = "") -> JSONResponse:
         """Runs counted per group (``by`` = comma-separated fields)."""
         pr = _runs(pid)
         if pr is None:
             return JSONResponse({"error": "unknown project"}, status_code=404)
         where = _filter_from({k: v for k, v in dict(origin=origin, name=name, status=status,
                               since=since, until=until, runbook_run=runbook_run,
-                              job_run=job_run).items() if v})
+                              job_run=job_run, environment=environment).items() if v})
         if runbook:
             where.metadata["runbook"] = runbook
         try:
@@ -2904,11 +2924,11 @@ def build_studio_app(recents: Optional[Recents] = None):
         return JSONResponse(out)
 
     @app.get("/api/p/{pid}/runs/origins")
-    def runs_origins(pid: str, since: str = "", until: str = "") -> JSONResponse:
-        got = _origins(pid, since, until)
+    def runs_origins(pid: str, since: str = "", until: str = "", environment: str = "") -> JSONResponse:
+        got = _origins(pid, since, until, environment)
         return got if isinstance(got, JSONResponse) else JSONResponse(got)
 
-    def _origins(pid: str, since: str = "", until: str = "") -> Any:
+    def _origins(pid: str, since: str = "", until: str = "", environment: str = "") -> Any:
         """The Runs screen's tree: every service, job, job of steps the
         application declares (so an idle one still shows, with 0), plus
         whatever the store holds beyond them, counted in the range."""
@@ -2916,10 +2936,12 @@ def build_studio_app(recents: Optional[Recents] = None):
         pr = _runs(pid)
         if pr is None or watcher is None:
             return JSONResponse({"error": "unknown project"}, status_code=404)
-        where = _filter_from({k: v for k, v in dict(since=since, until=until).items() if v})
+        where = _filter_from({k: v for k, v in dict(since=since, until=until,
+                                                    environment=environment).items() if v})
         try:
             counted = pr.store.groups(where, by=["origin", "name"])
-            books = pr.store.groups(RunFilter(origin="job", since=where.since, until=where.until),
+            books = pr.store.groups(RunFilter(origin="job", since=where.since, until=where.until,
+                                              environment=where.environment),
                                     by=["runbook", "runbook_run"])
         except Exception as exc:  # noqa: BLE001 — a store that cannot answer says so
             return JSONResponse({"error": f"{type(exc).__name__}: {exc}"}, status_code=502)
@@ -2969,9 +2991,10 @@ def build_studio_app(recents: Optional[Recents] = None):
 
     @app.get("/api/p/{pid}/monitor")
     def monitor_view(pid: str, origin: str = "", name: str = "", since: str = "", until: str = "",
-                     buckets: int = 24, playground: int = 1) -> JSONResponse:
+                     buckets: int = 24, playground: int = 1, environment: str = "") -> JSONResponse:
         """One service's or job's health over a range (see monitor.py); a
-        service's playground sessions are counted in unless ``playground=0``."""
+        service's playground sessions are counted in unless ``playground=0``;
+        ``environment`` keeps one deployment's runs (``-``: the unnamed ones)."""
         from operonx_studio.monitor import monitor
 
         watcher = _watcher(pid)
@@ -2987,10 +3010,12 @@ def build_studio_app(recents: Optional[Recents] = None):
         try:
             data = monitor(pr.store, origin=origin or None, name=name or None,
                            since=float(since) if since else None, until=float(until) if until else None,
-                           buckets=buckets, key_ops=key_ops, with_playground=bool(playground))
+                           buckets=buckets, key_ops=key_ops, with_playground=bool(playground),
+                           environment=_environment(environment))
         except ValueError as exc:
             return JSONResponse({"error": str(exc)}, status_code=400)
         data["key_ops"] = key_ops
+        data["environments"] = _environments(pr.store, data["since"], data["until"])
         return JSONResponse(data)
 
     @app.get("/api/p/{pid}/monitor/scores")

@@ -24,7 +24,7 @@ requires-python = ">=3.10"
 dependencies = [
     # the ClickHouse driver: a project whose [tracing] records to ClickHouse
     # is read from there
-    "operonx[clickhouse]>=1.31.0",  # `operonx lint` (operonx-lint is its alias)
+    "operonx[clickhouse]>=1.51.0",  # `operonx lint` (operonx-lint is its alias); RunFilter(environment=)
     "tomli>=2.0; python_version < '3.11'",
     "fastapi>=0.100",
     "uvicorn[standard]>=0.20",
