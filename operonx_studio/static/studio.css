@@ -6088,12 +6088,12 @@ h2 > .paneabout { margin-left: 6px; }
   color: var(--text-2); background: var(--surface-2); border: 1px solid var(--border-soft); }
 .runstable .runname { font: 500 12px var(--mono); color: var(--text-2); }
 .runkey { font-weight: 600; margin-right: 8px; color: var(--text); }
-/* a laptop: the folders narrow so the table keeps its two text columns */
-@media (max-width: 1500px) {
-  .runsview { grid-template-columns: 172px minmax(0, 1fr); gap: 20px; }
-  .runstable .runwhat { width: 178px; }
-  .runstable .runid { width: 170px; }
-  .runstable .runcost { width: 56px; }
+/* a laptop: the folders become the dropdown a phone already uses, and the table takes the width */
+@media (min-width: 761px) and (max-width: 1500px) {
+  .runsview { grid-template-columns: minmax(0, 1fr); }
+  .runsrail { display: none; }
+  .runspicker { display: block; flex: none; width: 232px; min-height: 36px; font-weight: 600; }
+  .runshead { align-items: center; gap: 14px; }
 }
 @media (max-width: 1100px) {
   .runstable .runio-in, .runstable .runcost, .runstable .runwhat { display: none; }
