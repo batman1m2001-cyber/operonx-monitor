@@ -268,9 +268,32 @@ const RunsView = (() => {
     return `{${keys.slice(0, 4).join(", ")}${keys.length > 4 ? ", …" : ""}}`;
   }
 
+  /* A run much slower than the others of its name stands out: its duration turns
+   * amber when it took over twice the median of the runs listed (eight or more of
+   * that name, so a handful of runs never invents a "usual"). */
+  function markSlow(tbody) {
+    const by = new Map();
+    for (const tr of tbody.querySelectorAll("tr[data-ms]")) {
+      if (!by.has(tr.dataset.what)) by.set(tr.dataset.what, []);
+      by.get(tr.dataset.what).push(tr);
+    }
+    for (const [what, trs] of by) {
+      const ms = trs.map(tr => +tr.dataset.ms).sort((a, b) => a - b);
+      const usual = ms.length >= 8 ? ms[Math.floor(ms.length / 2)] : 0;
+      for (const tr of trs) {
+        const td = tr.querySelector(".runtook");
+        const slow = usual > 0 && +tr.dataset.ms > 2 * usual;
+        td.classList.toggle("slow", slow);
+        td.title = slow ? `${(+tr.dataset.ms / usual).toFixed(1)}× the usual ${fmtMs(usual)} of ${what} (the median of the runs listed)` : "";
+      }
+    }
+  }
+
   function row(r) {
     const tr = el("tr", "clickable" + (r.status === "error" ? " failed" : ""));
     tr.dataset.key = r.run;            // a revisit marks the rows it had not seen
+    // what markSlow compares: this run's duration against the others of the same name
+    if (r.status !== "running" && r.duration_ms) { tr.dataset.ms = r.duration_ms; tr.dataset.what = `${r.origin} ${r.name}`; }
     tr.dataset.oxTarget = `run:${r.run}`;  // the assistant's hand reaches it (hand.js)
     const st = el("td", "stcell");
     // a live store lists a run that has not ended (or whose process died) as running
@@ -298,7 +321,11 @@ const RunsView = (() => {
     const what = el("td", "runwhat hide-sm");
     const whatIn = el("div", "runwhat-in");
     whatIn.append(el("span", "runwhat-n", r.origin === "adhoc" ? (r.workflow || "ad hoc") : (r.name || r.origin)));
-    if (r.environment && !environmentNow()) whatIn.append(el("span", "runchip", r.environment));
+    if (r.environment && !environmentNow()) {
+      const chip = el("span", "runchip", r.environment);
+      chip.dataset.env = r.environment;   // production and staging each have a colour of their own
+      whatIn.append(chip);
+    }
     if (r.source === "langfuse") whatIn.append(el("span", "runchip", "Langfuse"));
     what.append(whatIn);
     const facts = [r.origin !== "adhoc" ? `${r.origin} ${r.name}` : r.workflow, r.environment,
@@ -372,6 +399,7 @@ const RunsView = (() => {
     catch (e) { more.parentNode.replaceChild(el("div", "errbox", e.message), more); return null; }
     if (mine !== token) return null;
     for (const r of data.runs) tbody.append(row(r));
+    markSlow(tbody);
     // a run still going on the first page: the list looks again in 5 s, in place
     if (!append && data.runs.some(r => r.status === "running")) {
       setTimeout(async () => {
