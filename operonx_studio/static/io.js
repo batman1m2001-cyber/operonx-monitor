@@ -354,17 +354,17 @@
     && x.every((m) => isMedia(m) || m === null || typeof m === "string");
 
   const noBytes = (v) => v === null || v === "" || (typeof v === "string" && /^b?(''|"")$/.test(v.trim()));
-  /* Lists that go together — one entry per piece of the same thing (a reply spoken in
-   * sentences: its words, its sound, how long) — or null. At least two lists of one
-   * length, one of them sounds. */
+  /* Lists that go together, or null: an op that yields records each output as a list, one
+   * entry per yield (a reply spoken in sentences: its words, its sound, how long). Two or
+   * more lists of one length are read as that many groups. */
   function pieces(entries) {
     const lists = entries.filter(([, x]) => Array.isArray(x) && x.length >= 2 && x.length <= 50 && !numbers(x)
       && x.every((v) => v === null || typeof v !== "object" || isMedia(v)));
-    const sounds = lists.find(([, x]) => mediaList(x));
-    if (!sounds) return null;
-    const n = sounds[1].length;
-    const group = lists.filter(([, x]) => x.length === n);
-    return group.length >= 2 ? { n, keys: group.map(([k]) => k), lists: group } : null;
+    const byLen = new Map();
+    for (const e of lists) byLen.set(e[1].length, [...(byLen.get(e[1].length) || []), e]);
+    let group = [];
+    for (const g of byLen.values()) if (g.length > group.length) group = g;
+    return group.length >= 2 ? { n: group[0][1].length, keys: group.map(([k]) => k), lists: group } : null;
   }
 
   const sameValue = (a, b) => a === b || JSON.stringify(a) === JSON.stringify(b);
@@ -871,7 +871,7 @@
       list = list.filter(([k]) => !grp.keys.includes(k));
       const row = h("div", "iofield block iopieces");
       row.style.setProperty("--d", String(depth));
-      row.append(h("div", "iofname", `${grp.n} pieces · ${grp.keys.join(" · ")}`));
+      row.append(h("div", "iofname", `${grp.n} yields · ${grp.keys.join(" · ")}`));
       for (let i = 0; i < grp.n; i++) {
         const piece = h("div", "iopiece");
         piece.append(h("span", "iopiece-n mono", String(i + 1)));
@@ -881,7 +881,7 @@
         for (const [k, x] of grp.lists) {
           const v = x[i];
           if (isMedia(v)) sound = mediaView(v);
-          else if (mediaList(x)) silent = silent || noBytes(v);
+          else if (x.some(isMedia)) silent = silent || noBytes(v);
           else if (typeof v === "string" && v !== "") body.append(h("div", "iotext", v));
           else if (v !== null && v !== "") facts.append(h("span", "iochip mono", `${k} ${v}`));
         }

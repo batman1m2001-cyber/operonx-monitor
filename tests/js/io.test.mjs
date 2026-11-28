@@ -245,5 +245,8 @@ test("lists that go together are found as pieces", () => {
   const got = IO.pieces(Object.entries(out));
   assert.equal(got.n, 3);
   assert.deepEqual(got.keys, ["audio_duration_ms", "is_last", "sub_text", "raw_wav"]);   // the numbers stay a folded line
-  assert.equal(IO.pieces(Object.entries({ a: [1, 2], b: ["x", "y"] })), null);             // no sound: ordinary lists
+  // any op that yields: no sound needed, only lists of one length
+  assert.deepEqual(IO.pieces(Object.entries({ token: ["a", "b", "c"], done: [false, false, true], id: "x" })).keys, ["token", "done"]);
+  assert.equal(IO.pieces(Object.entries({ a: [1, 2], b: ["x", "y", "z"] })), null);        // different lengths: ordinary lists
+  assert.equal(IO.pieces(Object.entries({ a: [1, 2] })), null);                            // one list is a list
 });
