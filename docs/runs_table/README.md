@@ -37,7 +37,7 @@ time, id and the two texts stay neutral, and red stays the colour of a failure.
 
 | Colour | On | Says |
 |---|---|---|
-| lavender (the brand) | the Name | what this row is |
+| light lavender (half way from the brand colour to the text colour) | the Name | what this row is |
 | lavender / blue chip | `production` / `staging` (other environments stay grey) | which deployment, at a glance |
 | amber | Took | over twice the median of the listed runs of the same name (8 or more of them) — the hover gives the ratio |
 
