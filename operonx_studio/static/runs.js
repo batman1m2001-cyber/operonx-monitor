@@ -286,44 +286,45 @@ const RunsView = (() => {
     cb.onchange = () => { if (cb.checked) picked.add(r.run); else picked.delete(r.run); syncCompare(); };
     st.append(dot, cb);
     tr.append(st);
-    const main = el("td");
-    main.append(el("div", "runname", r.source === "langfuse" ? (r.name || r.run) : r.run));
-    const bits = [];
-    if (v.folder.kind === "all" && r.origin !== "adhoc") bits.push(`${r.origin} ${r.name}`);
-    const uuid = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
-    if (r.key) bits.push(r.key);
-    else if (r.session_id && !uuid.test(r.session_id)) bits.push(`session ${r.session_id}`);
-    if (r.origin === "adhoc" && r.workflow) bits.push(r.workflow);
-    if (r.source === "langfuse") bits.push("Langfuse");
-    // which deployment made it, when the list mixes them
-    if (r.environment && !environmentNow()) bits.push(r.environment);
-    if (r.version) bits.push(`@${String(r.version).slice(0, 7)}${r.version_dirty ? "*" : ""}`);
-    main.append(el("div", "runsrc", bits.join(" · ")));
-    if (r.first_error) main.append(el("div", "runerr", r.first_error));
-    tr.append(main);
-    // what it was asked and what it answered (operonx 1.22), one line each
-    const io = el("td", "runio hide-sm");
-    const line = (cls, label, text) => {
-      if (!text) return;
-      const d = el("div", cls);
-      d.append(el("span", "runio-k", label), el("span", "runio-v", ioText(text)));
-      d.title = text.length > 600 ? text.slice(0, 600) + "…" : text;
-      io.append(d);
+    // One line per run, the way a trace table reads: when, what, which, asked, answered, how long.
+    const cell = (cls, text, title) => {
+      const td = el("td", cls, text);
+      if (title) td.title = title;
+      return td;
     };
-    line("runio-in", "in", r.input);
-    line("runio-out", "out", r.output);
-    tr.append(io);
-    const when = el("td", "nowrap");
-    if (r.mtime) {
-      when.append(el("div", null, fmtAgo(r.mtime * 1000)));
-      when.append(el("div", "cellsub", fmtWhen(r.mtime * 1000)));
-    }
+    const when = cell("runwhen", r.mtime ? fmtWhen(r.mtime * 1000) : "—", r.mtime ? fmtAgo(r.mtime * 1000) : "");
     tr.append(when);
+    // what ran: the service, job or eval — and, when the list mixes them, the deployment
+    const what = el("td", "runwhat hide-sm");
+    const whatIn = el("div", "runwhat-in");
+    whatIn.append(el("span", "runwhat-n", r.origin === "adhoc" ? (r.workflow || "ad hoc") : (r.name || r.origin)));
+    if (r.environment && !environmentNow()) whatIn.append(el("span", "runchip", r.environment));
+    if (r.source === "langfuse") whatIn.append(el("span", "runchip", "Langfuse"));
+    what.append(whatIn);
+    const facts = [r.origin !== "adhoc" ? `${r.origin} ${r.name}` : r.workflow, r.environment,
+      r.version ? `@${String(r.version).slice(0, 7)}${r.version_dirty ? "*" : ""}` : null].filter(Boolean);
+    what.title = facts.join(" · ");
+    tr.append(what);
+    // which run: its key when it has one (a job's item), then its id — a long
+    // id keeps both ends, where a call_id carries its time and its number
+    const uuid = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+    const id = r.source === "langfuse" ? (r.name || r.run) : r.run;
+    const which = el("td", "runid");
+    if (r.key) which.append(el("span", "runkey", r.key));
+    which.append(el("span", "runname", id.length > 22 ? `${id.slice(0, 12)}…${id.slice(-8)}` : id));
+    which.title = [id, r.key ? `key ${r.key}` : null,
+      r.session_id && !uuid.test(r.session_id) ? `session ${r.session_id}` : null].filter(Boolean).join("\n");
+    tr.append(which);
+    // what it was asked and what it answered (operonx 1.22); a failed run answers with its error
+    const long = (t) => (t && t.length > 600 ? t.slice(0, 600) + "…" : t || "");
+    tr.append(cell("runio runio-in hide-sm", r.input ? ioText(r.input) : "", long(r.input)));
+    tr.append(r.first_error ? cell("runio runerr hide-sm", r.first_error, long(r.first_error))
+      : cell("runio runio-out hide-sm", r.output ? ioText(r.output) : "", long(r.output)));
     // a run still going shows how long it has been going
-    tr.append(el("td", "num hide-sm" + (r.status === "running" ? " live" : ""),
+    tr.append(el("td", "num runtook" + (r.status === "running" ? " live" : ""),
       r.status === "running" && r.started_at ? `${fmtMs(Date.now() - r.started_at * 1000)}…`
         : r.duration_ms ? fmtMs(r.duration_ms) : "—"));
-    const cost = el("td", "num hide-sm" + (r.cost_usd == null && r.llm_calls ? " dim" : ""), money(r));
+    const cost = el("td", "num runcost hide-sm" + (r.cost_usd == null && r.llm_calls ? " dim" : ""), money(r));
     if (r.llm_calls) cost.title = `${r.llm_calls} LLM calls · ${r.tokens_in} in / ${r.tokens_out} out tokens`;
     tr.append(cost);
     const acts = el("td", "runacts");
@@ -499,7 +500,8 @@ const RunsView = (() => {
     const wrap = el("div", "tablewrap");
     const table = el("table", "datatable runstable");
     const hr = el("tr");
-    for (const [h, cls] of [["", "stcell"], ["Run"], ["Input → output", "hide-sm"], ["Started"], ["Took", "num hide-sm"], ["Cost", "num hide-sm"], [""]])
+    for (const [h, cls] of [["", "stcell"], ["Started", "runwhen"], ["Name", "runwhat hide-sm"], ["Run", "runid"], ["Input", "runio runio-in hide-sm"],
+      ["Output", "runio hide-sm"], ["Took", "num runtook"], ["Cost", "num runcost hide-sm"], ["", "runacts"]])
       hr.append(el("th", cls || null, h));
     const thead = el("thead"); thead.append(hr); table.append(thead);
     const tbody = el("tbody");

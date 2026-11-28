@@ -6063,3 +6063,49 @@ h2 > .paneabout { margin-left: 6px; }
 .flowrail .frlast { font: 600 10px var(--mono); color: var(--text-3); }
 .flowrail .frlast.bad { color: var(--danger, #f0627a); }
 .flowrail .frlast.run { color: var(--accent); }
+
+/* Runs: a trace table — one line per run, every column a fixed place (studio ui/runs-table).
+   The two text columns share what is left; everything else is as wide as what it holds. */
+.runstable { table-layout: fixed; }
+.runstable th, .runstable td { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.runstable td { padding: 7px 10px; height: 38px; font-size: var(--fs-sm); }
+.runstable th { padding: 8px 10px; }
+.runstable tbody tr { border-top: 1px solid var(--border-soft); }
+.runstable .stcell { width: 48px; overflow: visible; }
+.runstable .runwhen { width: 138px; color: var(--text-2); font-variant-numeric: tabular-nums; }
+.runstable .runwhat { width: 196px; }
+.runstable .runid { width: 190px; }
+.runstable .runtook { width: 72px; }
+.runstable .runcost { width: 64px; }
+.runstable th.runacts, .runstable td.runacts { width: 36px; padding: 0 4px 0 0; overflow: visible; }
+.runstable .runio { width: auto; max-width: none; color: var(--text-2); }
+.runstable .runio-out { color: var(--text); }
+.runstable td.runerr { color: var(--err); margin: 0; max-width: none; }
+/* the name gives way before the chip beside it does */
+.runwhat-in { display: flex; align-items: center; gap: 6px; min-width: 0; }
+.runwhat-n { font-weight: 600; color: var(--text); min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+.runchip { flex: none; padding: 1px 6px; border-radius: 999px; font-size: var(--fs-2xs); font-weight: 600;
+  color: var(--text-2); background: var(--surface-2); border: 1px solid var(--border-soft); }
+.runstable .runname { font: 500 12px var(--mono); color: var(--text-2); }
+.runkey { font-weight: 600; margin-right: 8px; color: var(--text); }
+/* a laptop: the folders narrow so the table keeps its two text columns */
+@media (max-width: 1500px) {
+  .runsview { grid-template-columns: 172px minmax(0, 1fr); gap: 20px; }
+  .runstable .runwhat { width: 178px; }
+  .runstable .runid { width: 170px; }
+  .runstable .runcost { width: 56px; }
+}
+@media (max-width: 1100px) {
+  .runstable .runio-in, .runstable .runcost, .runstable .runwhat { display: none; }
+}
+@media (max-width: 900px) { .runstable .runio { display: none; } .runstable .runid { width: auto; } }
+@media (max-width: 760px) {
+  .runsview { grid-template-columns: minmax(0, 1fr); }
+  .runstable td { padding: 8px 8px; height: 40px; }
+  .runstable .stcell { width: 28px; }
+  .runstable .runpick { display: none; }
+  .runstable .runwhen { width: 130px; }
+  .runstable .runid { width: auto; }
+  .runstable .runname { max-width: none; }
+  .runstable .runtook { width: 66px; }
+}
