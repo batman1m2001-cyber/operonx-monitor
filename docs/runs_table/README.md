@@ -29,3 +29,17 @@ four calls.
 ![800 px](after-800.png) ![phone](after-400.png)
 
 Changed: `operonx_studio/static/runs.js` (`row`, the header), `studio.css` (the block at the end).
+
+## Colour where it says something (trial)
+
+The table read flat: every cell the same grey. Three colours, one job each;
+time, id and the two texts stay neutral, and red stays the colour of a failure.
+
+| Colour | On | Says |
+|---|---|---|
+| light lavender (half way from the brand colour to the text colour) | the Name | what this row is |
+| lavender / blue chip | `production` / `staging` (other environments stay grey) | which deployment, at a glance |
+| amber | Took | over twice the median of the listed runs of the same name (8 or more of them) — the hover gives the ratio |
+
+![colour](colour-1280.png)
+![a slow run](colour-slow-1280.png)
