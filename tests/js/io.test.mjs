@@ -237,3 +237,13 @@ test("numbers nobody reads one by one are named, not listed", () => {
   assert.equal(IO.numbers('[{"a": 1}, {"a": 2}, {"a": 3}]'), null);
   assert.equal(IO.brief("[[-0.12965344  0.36577407 ... -0.0166475]]"), "numbers");
 });
+
+test("lists that go together are found as pieces", () => {
+  const wav = (n) => ({ $media: String(n).padStart(64, "0"), mime: "audio/wav" });
+  const out = { audio: ["[-9 -2 ... 3]", "[-5 -4 ... 1]", "[]"], audio_duration_ms: [3884.25, 500, 1528.75], is_last: [false, false, true],
+                sub_text: ["ba mẹ ơi", "", "cảm ơn ba mẹ"], raw_wav: [wav(1), "b''", wav(2)], speaker_id: 4 };
+  const got = IO.pieces(Object.entries(out));
+  assert.equal(got.n, 3);
+  assert.deepEqual(got.keys, ["audio_duration_ms", "is_last", "sub_text", "raw_wav"]);   // the numbers stay a folded line
+  assert.equal(IO.pieces(Object.entries({ a: [1, 2], b: ["x", "y"] })), null);             // no sound: ordinary lists
+});

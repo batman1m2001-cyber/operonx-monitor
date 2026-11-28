@@ -332,6 +332,7 @@
   function numbers(x, inner) {
     if (typeof x === "string") {
       const t = x.trim();
+      if (inner && /^\[\s*\]$/.test(t)) return { text: true };   // an empty one among them
       return (inner || t.length > 20) && !t.includes(",") && NUMTEXT.test(t) ? { text: true } : null;
     }
     if (!Array.isArray(x) || !x.length) return null;
@@ -351,6 +352,20 @@
   /* a sound or a picture, or a short list of them: shown, not folded */
   const mediaList = (x) => Array.isArray(x) && x.length > 0 && x.length <= 24 && x.some(isMedia)
     && x.every((m) => isMedia(m) || m === null || typeof m === "string");
+
+  const noBytes = (v) => v === null || v === "" || (typeof v === "string" && /^b?(''|"")$/.test(v.trim()));
+  /* Lists that go together — one entry per piece of the same thing (a reply spoken in
+   * sentences: its words, its sound, how long) — or null. At least two lists of one
+   * length, one of them sounds. */
+  function pieces(entries) {
+    const lists = entries.filter(([, x]) => Array.isArray(x) && x.length >= 2 && x.length <= 50 && !numbers(x)
+      && x.every((v) => v === null || typeof v !== "object" || isMedia(v)));
+    const sounds = lists.find(([, x]) => mediaList(x));
+    if (!sounds) return null;
+    const n = sounds[1].length;
+    const group = lists.filter(([, x]) => x.length === n);
+    return group.length >= 2 ? { n, keys: group.map(([k]) => k), lists: group } : null;
+  }
 
   const sameValue = (a, b) => a === b || JSON.stringify(a) === JSON.stringify(b);
 
@@ -829,6 +844,8 @@
     const prose = typeof x === "string" && x.length > 80 && !numbers(x);
     row.classList.add(isSimple(x) || isEmpty(x) ? "inline" : wide || prose ? "block" : "wide");
     if (prose) row.classList.add("ioprose");
+    // a text value reads as one: quoted and in the string colour (a number or a flag stays plain)
+    if (typeof x === "string" && x !== "" && parsed === undefined) row.classList.add("iostr");
     row.append(name, valueView(x, depth + 1, inner));
     return row;
   }
@@ -847,6 +864,34 @@
     if (!ctx.arr) {
       const seen = (x) => isMedia(x) || mediaList(x);
       list = [...list.filter(([, x]) => seen(x)), ...list.filter(([, x]) => !seen(x))];
+    }
+    // lists that go together read piece by piece, each with its words and its sound
+    const grp = ctx.arr ? null : pieces(list);
+    if (grp) {
+      list = list.filter(([k]) => !grp.keys.includes(k));
+      const row = h("div", "iofield block iopieces");
+      row.style.setProperty("--d", String(depth));
+      row.append(h("div", "iofname", `${grp.n} pieces · ${grp.keys.join(" · ")}`));
+      for (let i = 0; i < grp.n; i++) {
+        const piece = h("div", "iopiece");
+        piece.append(h("span", "iopiece-n mono", String(i + 1)));
+        const body = h("div", "iopiece-b");
+        const facts = h("div", "iopiece-f");
+        let sound = null, silent = false;
+        for (const [k, x] of grp.lists) {
+          const v = x[i];
+          if (isMedia(v)) sound = mediaView(v);
+          else if (mediaList(x)) silent = silent || noBytes(v);
+          else if (typeof v === "string" && v !== "") body.append(h("div", "iotext", v));
+          else if (v !== null && v !== "") facts.append(h("span", "iochip mono", `${k} ${v}`));
+        }
+        if (silent && !sound) facts.append(h("span", "ioempty", "no sound"));
+        if (facts.childNodes.length) body.append(facts);
+        if (sound) body.append(sound);
+        piece.append(body);
+        row.append(piece);
+      }
+      box.append(row);
     }
     // the name column fits these names; one long name wraps, it does not widen the rest
     if (!ctx.arr) {
@@ -1285,7 +1330,7 @@
 
   const api = { KNOBS, pyRepr, pyStr, pyFormat, chatOf, promptsByRole, replyOf, toolCallOf, messageParts, jsonish, segments, contentParts,
                 lineCount, panel, valueView, jsonView, textView, tableOf,
-                isEmpty, isSimple, changes, repeats, brief, preview, changeSummary, retrySummary, numbers, numbersLabel };
+                isEmpty, isSimple, changes, repeats, brief, preview, changeSummary, retrySummary, numbers, numbersLabel, pieces };
   if (typeof module !== "undefined" && module.exports) module.exports = api;
   else global.IO = api;
 })(typeof window !== "undefined" ? window : globalThis);

@@ -6135,3 +6135,17 @@ h2 > .paneabout { margin-left: 6px; }
 .rt-line-col .vmedia > .vt { display: none; }
 .rt-line-col.many .vwave { display: none; }
 .rt-line-col .vmedia audio { height: 30px; }
+/* a field's text value: quoted, in the string colour — a mint between the theme's green and the text
+   colour, so it is told from numbers (plain) and names (grey) without reading as a status */
+.iofield.iostr > .iotext, .iofield.iostr > .ioclampwrap .iotext {
+  color: color-mix(in srgb, var(--ok) 42%, var(--text)); }
+.iofield.iostr > .iotext::before, .iofield.iostr > .ioclampwrap .iotext::before { content: "\201C"; opacity: .7; }
+.iofield.iostr > .iotext::after, .iofield.iostr > .ioclampwrap .iotext::after { content: "\201D"; opacity: .7; }
+/* lists that go together, piece by piece: its number, then its words, its facts, its sound */
+.iopiece { display: grid; grid-template-columns: 22px minmax(0, 1fr); column-gap: 8px; padding: 8px 0; border-top: 1px solid var(--border-soft); }
+.iopieces > .iopiece:first-of-type { border-top: none; }
+.iopiece-n { color: var(--text-3); font-size: var(--fs-sm); padding-top: 2px; }
+.iopiece-b { display: flex; flex-direction: column; gap: 6px; min-width: 0; }
+.iopiece-f { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
+.iopiece .vwave { display: none; }
+.iopiece .vmedia audio { height: 32px; }
