@@ -308,6 +308,32 @@ function recall(key, fallback) {
   } catch { return fallback; }
 }
 
+/* Which deployment's runs Runs and Monitor show (OPERONX_ENVIRONMENT stamps
+ * each run): one choice per project, shared by both screens. "" is any
+ * deployment, "-" the runs that name none. */
+const environmentNow = () => recall(`environment:${PID}`, "");
+/* The picker: always there, always the same three kinds of row — any, each
+ * name the store holds in the range (`names`, from the server), not set. A
+ * picked name the range no longer holds stays listed, so the control never
+ * shows something other than what is filtering. */
+function environmentPicker(names, onChange) {
+  const now = environmentNow();
+  const sel = el("select", "envpick");
+  sel.setAttribute("aria-label", "Environment");
+  const rows = [["", "Any environment"]];
+  for (const e of names || []) if (e.name) rows.push([e.name, e.name]);
+  if (now && now !== "-" && !rows.some(r => r[0] === now)) rows.push([now, now]);
+  rows.push(["-", "No environment"]);
+  for (const [k, label] of rows) {
+    const o = el("option", null, label);
+    o.value = k;
+    o.selected = k === now;
+    sel.append(o);
+  }
+  sel.onchange = () => { store(`environment:${PID}`, sel.value); onChange(); };
+  return sel;
+}
+
 /* Every call to the studio. A body that is not JSON (the tunnel's own
  * "no tunnel here" page, a proxy's 502) becomes a readable error instead
  * of a JSON parse exception; a signed-out session goes to the login; a

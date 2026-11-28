@@ -718,3 +718,38 @@ def test_settings_picks_where_runs_go_and_the_studio_reads_it(client, project, m
     assert client.post(f"/api/p/{pid}/settings/tracing", json={"sink": "x:y"}).status_code == 400
     (project / ".env").write_text("OPERONX_TRACE=local\n")
     assert client.get(f"/api/p/{pid}/settings").json()["tracing"]["env"] == "local"
+
+
+def test_runs_and_monitor_show_one_environment_any_or_the_unnamed(client, project):
+    """RUN_ENVIRONMENT_PLAN E2: ``environment=`` keeps one deployment's runs
+    (``-``: the ones that name none) in the list, the folder tree and the
+    Monitor, and both answers list the names the picker offers."""
+    store = FilesRunStore(root=project / ".operonx" / "runs", refresh_every=0)
+    for tid, env in [("p1", "production"), ("p2", "production"), ("s1", "staging"), ("old", None)]:
+        meta = {"environment": env} if env else {}
+        store.consume(_trace(tid, error=tid == "p2", origin="service", service="call", **meta))
+    pid = _open(client, project)
+
+    def runs(q=""):
+        got = client.get(f"/api/p/{pid}/runs?with_origins=1{q}").json()
+        tree = sum(s["runs"] for s in got["origins"]["services"] if s["name"] == "call")
+        return sorted(r["run"] for r in got["runs"]), tree, got["environments"]
+
+    names = [{"name": "production", "runs": 2}, {"name": "staging", "runs": 1}, {"name": "", "runs": 1}]
+    assert runs() == (["old", "p1", "p2", "s1"], 4, names)
+    assert runs("&environment=production") == (["p1", "p2"], 2, names)  # the picker lists them all still
+    assert runs("&environment=staging") == (["s1"], 1, names)
+    assert runs("&environment=-") == (["old"], 1, names)
+    assert runs("&environment=nowhere") == ([], 0, names)
+
+    groups = client.get(f"/api/p/{pid}/runs/groups?by=name&environment=production").json()
+    assert [g["runs"] for g in groups["groups"]] == [2]
+
+    def tiles(q=""):
+        m = client.get(f"/api/p/{pid}/monitor?origin=service&name=call{q}").json()
+        return m["tiles"]["runs"], m["tiles"]["errors"], m["environments"]
+
+    assert tiles() == (4, 1, names)
+    assert tiles("&environment=production") == (2, 1, names)
+    assert tiles("&environment=staging") == (1, 0, names)
+    assert tiles("&environment=-") == (1, 0, names)

@@ -52,7 +52,7 @@ const RunsView = (() => {
   /* the filter the folder, the range and the controls make together */
   function filterParams() {
     const f = v.folder;
-    const p = {since: since(), status: v.status, order: v.order};
+    const p = {since: since(), status: v.status, order: v.order, environment: environmentNow()};
     const q = v.q.trim();
     if (q) {
       // "key:value" pairs match metadata; anything else searches ids and keys
@@ -188,6 +188,7 @@ const RunsView = (() => {
     const by = f.kind === "runbook" ? "runbook_run" : "job_run";
     const params = f.kind === "runbook" ? {by, origin: "job", runbook: f.name, since: since()}
       : {by, origin: f.kind, name: f.name, since: since()};
+    params.environment = environmentNow();
     let data;
     try { data = await api(`/api/p/${PID}/runs/groups?${qs(params)}`); }
     catch { strip.hidden = true; return; }
@@ -294,6 +295,8 @@ const RunsView = (() => {
     else if (r.session_id && !uuid.test(r.session_id)) bits.push(`session ${r.session_id}`);
     if (r.origin === "adhoc" && r.workflow) bits.push(r.workflow);
     if (r.source === "langfuse") bits.push("Langfuse");
+    // which deployment made it, when the list mixes them
+    if (r.environment && !environmentNow()) bits.push(r.environment);
     if (r.version) bits.push(`@${String(r.version).slice(0, 7)}${r.version_dirty ? "*" : ""}`);
     main.append(el("div", "runsrc", bits.join(" · ")));
     if (r.first_error) main.append(el("div", "runerr", r.first_error));
@@ -409,7 +412,7 @@ const RunsView = (() => {
       first = await early.got;
       // A project that last ran a month ago is not a project without runs. A range nobody picked
       // widens to the first one that holds a run, and the range control says which that is.
-      const plain = !v.rangeSet && v.folder.kind === "all" && !v.status && !v.q.trim();
+      const plain = !v.rangeSet && v.folder.kind === "all" && !v.status && !v.q.trim() && !environmentNow();
       const at = RANGES.findIndex(x => x[0] === v.range);
       for (const [wider] of plain ? RANGES.slice(at + 1).filter(x => x[0] === "30d" || x[0] === "all") : []) {
         if (mine !== token || (first.runs || []).length) break;
@@ -481,7 +484,7 @@ const RunsView = (() => {
     pin.onchange = () => { state.follow = pin.checked; store("follow", state.follow); };
     follow.append(pin, "Follow newest");
     follow.title = "Open the newest run as it arrives";
-    bar.append(search, range, status, order);
+    bar.append(search, range, environmentPicker(first && first.environments, render), status, order);
     const compare = Icons.button("right", "Compare", "small comparebtn primary", "Compare the two picked runs op by op");
     compare.hidden = picked.size !== 2;
     compare.onclick = () => { const [a, b] = [...picked]; RunView.compare(a, b); };

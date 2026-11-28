@@ -17,6 +17,7 @@
 
 (() => {
   const box = $("#monitor");
+  let envNames = [];   // the deployments the last answer listed
   // the charts' colours are the theme's tokens, read when a chart is drawn
   const C = {};
   const paletteNow = () => Object.assign(C, {
@@ -667,7 +668,9 @@
     }
     const refresh = Icons.button("refresh", undefined, "", "Refresh");
     refresh.onclick = show;
-    head.append(targets, range, refresh);
+    // listed from the last answer until this one arrives: the control never moves
+    let envs = environmentPicker(envNames, show);
+    head.append(targets, envs, range, refresh);
     box.append(head);
 
     const [origin, name] = v.target ? v.target.split(":") : ["", ""];
@@ -675,7 +678,7 @@
     const until = Math.floor(Date.now() / 1000);
     const withPlay = v.withPlay !== false;
     const q = `origin=${origin}&name=${encodeURIComponent(name || "")}&since=${until - secs}&until=${until}`
-      + `&buckets=${buckets}&playground=${withPlay ? 1 : 0}`;
+      + `&buckets=${buckets}&playground=${withPlay ? 1 : 0}&environment=${encodeURIComponent(environmentNow())}`;
     const loading = el("div", "note", "Loading…");
     box.append(loading);
     let m, scored = {scores: []};
@@ -686,6 +689,10 @@
     catch (e) { if (mine === token) loading.replaceWith(loadError(e, () => show())); return; }
     if (mine !== token) return;
     loading.remove();
+    envNames = m.environments || [];
+    const fresh = environmentPicker(envNames, show);
+    envs.replaceWith(fresh);
+    envs = fresh;
     // a service's playground sessions: counted in unless left out, and said so
     const togglePlay = () => { v.withPlay = !withPlay; store(`monitor:${PID}`, v); show(); };
     const playNote = () => {
