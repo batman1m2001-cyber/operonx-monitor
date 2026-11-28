@@ -6110,12 +6110,10 @@ h2 > .paneabout { margin-left: 6px; }
   .runstable .runtook { width: 66px; }
 }
 
-/* Runs: colour where it says something (studio ui/runs-colour). The name is what a row is — the
-   brand colour; production and staging are told apart at a glance; a slow run is amber.
+/* Runs: colour where it says something (studio ui/runs-colour). The name stays the
+   text colour; production and staging are told apart at a glance; a slow run is amber.
    Time, id and the two texts stay neutral, and red stays the colour of a failure. */
-/* lighter than the chip beside it: half way from the brand colour to the text colour */
-.runstable .runwhat-n { color: color-mix(in srgb, var(--accent) 45%, var(--text)); }
-.runstable tr.failed .runwhat-n { color: var(--text); }
+/* the name is the text colour on every row, failed or not: the chip beside it carries the colour */
 .runchip[data-env="production"] { color: var(--accent); background: var(--accent-soft); border-color: transparent; }
 .runchip[data-env="staging"] { color: var(--info); background: var(--sel); border-color: transparent; }
 .runstable td.runtook.slow { color: var(--warn); }
