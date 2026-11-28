@@ -38,8 +38,14 @@ function irNodeByName(name) {
 function execValues(node, outputs, max) {
   if (!outputs) return [];
   let keys = ((node && node.show_keys) || []).filter(k => k in outputs);
-  if (!keys.length) keys = Object.keys(outputs).filter(k => !k.startsWith("_"));
-  return keys.slice(0, 2).map(k => [k, Values.brief(outputs[k], max)]);
+  // numbers nobody reads and a Python object's repr say nothing in a row: last
+  const nums = (v) => !!(typeof IO !== "undefined" && IO.numbers && IO.numbers(v));
+  const dull = (v) => nums(v) || (typeof v === "string" && /^<[^>]*>$/.test(v.trim()));
+  if (!keys.length) {
+    keys = Object.keys(outputs).filter(k => !k.startsWith("_"));
+    keys = [...keys.filter(k => !dull(outputs[k])), ...keys.filter(k => dull(outputs[k]))];
+  }
+  return keys.slice(0, 2).map(k => [k, nums(outputs[k]) ? "numbers" : Values.brief(outputs[k], max)]);
 }
 
 const execsOf = (rows) => rows.filter(r => r.kind === "record");

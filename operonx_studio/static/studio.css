@@ -6117,3 +6117,21 @@ h2 > .paneabout { margin-left: 6px; }
 .runchip[data-env="production"] { color: var(--accent); background: var(--accent-soft); border-color: transparent; }
 .runchip[data-env="staging"] { color: var(--info); background: var(--sel); border-color: transparent; }
 .runstable td.runtook.slow { color: var(--warn); }
+
+/* ── run details: sounds and numbers ──────────────────────────────────
+   A list of sounds is a column of players; numbers nobody reads one by one
+   are a quiet folded line; a conversation line carries its sound under it. */
+.iomedialist { display: flex; flex-direction: column; gap: 8px; min-width: 0; }
+.iofield.ionums > .iofhead .iofsum { color: var(--muted); }
+.rt-line-col { display: flex; flex-direction: column; gap: 6px; max-width: min(78%, 620px); min-width: 0; }
+.rt-line.me .rt-line-col { align-items: flex-end; }
+.rt-line-col .chat-msg { max-width: 100%; }
+.rt-line-col .vmedia audio { width: 280px; }
+.rt-line-col .vwave { max-width: 280px; }
+.iofield.inline > .iofname, .iofield.wide > .iofname, .iofhead > .iofname { overflow-wrap: anywhere; }
+/* words to read: under their name, the card's width, a quiet rule beside them */
+.iofield.ioprose > :not(.iofname) { border-left: 2px solid var(--accent-soft); padding-left: 10px; line-height: 1.55; }
+/* in a conversation the sound is beside the words: no size line; a reply in pieces is players only */
+.rt-line-col .vmedia > .vt { display: none; }
+.rt-line-col.many .vwave { display: none; }
+.rt-line-col .vmedia audio { height: 30px; }

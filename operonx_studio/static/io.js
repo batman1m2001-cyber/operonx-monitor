@@ -326,6 +326,32 @@
     return false;
   }
 
+  /* Numbers nobody reads one by one — samples, an embedding — or the text
+   * a recorder left of them ("[[-0.12 0.36 ... 0.01]]"): how many, or null. */
+  const NUMTEXT = /^\[[\[\s]*-?\d[\d\s.eE+\-]*(\.\.\.)?[\d\s.eE+\-\[\]]*\]$/;
+  function numbers(x, inner) {
+    if (typeof x === "string") {
+      const t = x.trim();
+      return (inner || t.length > 20) && !t.includes(",") && NUMTEXT.test(t) ? { text: true } : null;
+    }
+    if (!Array.isArray(x) || !x.length) return null;
+    if (x.every((v) => typeof v === "number")) return x.length > 8 ? { n: x.length } : null;
+    const parts = x.map((v) => numbers(v, true));
+    if (parts.some((p) => !p)) return null;
+    return { lists: x.length, n: parts.every((p) => p.n) ? parts.reduce((a, p) => a + p.n, 0) : 0, text: parts.some((p) => p.text) };
+  }
+  function numbersLabel(m) {
+    const bits = [m.lists ? `${m.lists} ${m.lists === 1 ? "list" : "lists"} of numbers` : "numbers"];
+    if (m.n) bits.push(`${m.n.toLocaleString("en-US")} values`);
+    if (m.text) bits.push("as text");
+    return bits.join(" · ");
+  }
+  const NAME_MAX = 16;     // characters of a field's name the column makes room for
+  const isMedia = (x) => !!x && typeof x === "object" && !Array.isArray(x) && ("$media" in x || "$media_ref" in x);
+  /* a sound or a picture, or a short list of them: shown, not folded */
+  const mediaList = (x) => Array.isArray(x) && x.length > 0 && x.length <= 24 && x.some(isMedia)
+    && x.every((m) => isMedia(m) || m === null || typeof m === "string");
+
   const sameValue = (a, b) => a === b || JSON.stringify(a) === JSON.stringify(b);
 
   /* The fields an object changed between its input and its output: the
@@ -358,6 +384,7 @@
     if (v === null) return "null";
     if (typeof v === "string") {
       if (v === "") return '""';
+      if (numbers(v)) return "numbers";
       const one = v.replace(/\s+/g, " ").trim();
       return one.length > max ? one.slice(0, max - 1) + "…" : one;
     }
@@ -761,6 +788,20 @@
       row.classList.add("repeat");
       return foldRow(row, name, `same as ${rep.join(" · ")}`, () => valueView(x, depth + 1, inner), false, ctx, path);
     }
+    if (mediaList(x)) {
+      copiesPath(name);
+      row.classList.add("block");
+      const box = h("div", "iomedialist");
+      // (a sound the recorder lost stays the words it left)
+      for (const m of x) if (m !== null) box.append(isMedia(m) ? mediaView(m) : h("span", "iotoken", brief(m, 48)));
+      row.append(name, box);
+      return row;
+    }
+    const nums = numbers(x);
+    if (nums) {
+      row.classList.add("ionums");
+      return foldRow(row, name, numbersLabel(nums), () => valueView(x, depth + 1, inner), false, ctx, path);
+    }
     if (foldable(x, depth)) {
       return foldRow(row, name, preview(x), () => valueView(x, depth + 1, inner), small(x), ctx, path, preview(x).split(" · ")[0]);
     }
@@ -769,12 +810,25 @@
     if (parsed && !isEmpty(parsed)) {
       return foldRow(row, name, `${preview(parsed)} · as text`, () => valueView(x, depth + 1, inner), small(parsed), ctx, path);
     }
+    // a Python object's repr says its class and nothing else worth the line
+    const obj = typeof x === "string" && /^<([\w.]+)(?: object)? at 0x[0-9a-f]+[\s\S]*>$/.exec(x.trim());
+    if (obj) {
+      copiesPath(name);
+      row.classList.add("inline");
+      const tok = h("span", "iotoken", `${obj[1].split(".").pop()} object`);
+      tok.title = x;
+      row.append(name, tok);
+      return row;
+    }
     copiesPath(name);
     // beside its name; or, when it needs the room (a conversation, a
     // table, a player), under it
     const wide = (Array.isArray(x) && x.length && x.every(isMessage)) || tableOf(x)
       || (x && typeof x === "object" && ("$media" in x || "$media_ref" in x));
-    row.classList.add(isSimple(x) || isEmpty(x) ? "inline" : wide ? "block" : "wide");
+    // words to read (a sentence or more) get the card's whole width, as a quote
+    const prose = typeof x === "string" && x.length > 80 && !numbers(x);
+    row.classList.add(isSimple(x) || isEmpty(x) ? "inline" : wide || prose ? "block" : "wide");
+    if (prose) row.classList.add("ioprose");
     row.append(name, valueView(x, depth + 1, inner));
     return row;
   }
@@ -788,6 +842,16 @@
     if (ctx.focus && ctx.focus.length) {
       const f = ctx.focus;
       list = [...entries.filter(([k]) => f.includes(k)), ...entries.filter(([k]) => !f.includes(k))];
+    }
+    // what can be played or seen comes first
+    if (!ctx.arr) {
+      const seen = (x) => isMedia(x) || mediaList(x);
+      list = [...list.filter(([, x]) => seen(x)), ...list.filter(([, x]) => !seen(x))];
+    }
+    // the name column fits these names; one long name wraps, it does not widen the rest
+    if (!ctx.arr) {
+      const longest = Math.max(0, ...list.map(([k]) => Math.min(String(k).length, NAME_MAX)));
+      box.style.setProperty("--namecol", `calc(${Math.max(6, longest)} * 0.62em + 30px)`);
     }
     const blank = ctx.arr || list.length < 3 ? [] : list.filter(([k, x]) => isEmpty(x) && !(ctx.before && k in ctx.before));
     const keep = blank.length >= 2 ? list.filter((e) => !blank.includes(e)) : list;
@@ -1221,7 +1285,7 @@
 
   const api = { KNOBS, pyRepr, pyStr, pyFormat, chatOf, promptsByRole, replyOf, toolCallOf, messageParts, jsonish, segments, contentParts,
                 lineCount, panel, valueView, jsonView, textView, tableOf,
-                isEmpty, isSimple, changes, repeats, brief, preview, changeSummary, retrySummary };
+                isEmpty, isSimple, changes, repeats, brief, preview, changeSummary, retrySummary, numbers, numbersLabel };
   if (typeof module !== "undefined" && module.exports) module.exports = api;
   else global.IO = api;
 })(typeof window !== "undefined" ? window : globalThis);

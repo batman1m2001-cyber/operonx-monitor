@@ -468,6 +468,16 @@ const RunTree = (() => {
         markLine();
       };
       t._el = bubble;
+      if ((t.audio || []).length) {
+        // the sound beside the words (a bubble is a button: players sit under it)
+        const col = el("div", "rt-line-col" + (t.audio.length > 1 ? " many" : ""));
+        col.append(bubble);
+        for (const ref of t.audio) {
+          const m = Values.media(ref);
+          if (m) col.append(m);
+        }
+        line.append(col);
+      } else
       line.append(bubble);
       box.append(line);
     }
