@@ -226,3 +226,14 @@ test("a named prompt goes to the message its template part wrote", () => {
   assert.deepEqual(Object.keys(promptsByRole(chat, [{ part: "user", name: "q", version: 1 }])), ["user"]);
   assert.deepEqual(promptsByRole(chat, []), {});
 });
+
+const IO = require("../../operonx_studio/static/io.js");
+test("numbers nobody reads one by one are named, not listed", () => {
+  assert.equal(IO.numbersLabel(IO.numbers(new Array(1024).fill(0.5))), "numbers · 1,024 values");
+  assert.equal(IO.numbersLabel(IO.numbers("[[-0.12965344  0.36577407 ... -0.0166475\n  -0.01804496]]")), "numbers · as text");
+  assert.equal(IO.numbersLabel(IO.numbers(["[ -9  -2 -13 ... -70 -57 -38]", "[-56 -55 -54 ... 29 38 71]"])), "2 lists of numbers · as text");
+  assert.equal(IO.numbers([1, 2, 3]), null);            // a few numbers are read
+  assert.equal(IO.numbers("[pause:500] hello there, how are you"), null);
+  assert.equal(IO.numbers('[{"a": 1}, {"a": 2}, {"a": 3}]'), null);
+  assert.equal(IO.brief("[[-0.12965344  0.36577407 ... -0.0166475]]"), "numbers");
+});

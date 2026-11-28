@@ -81,6 +81,9 @@ def _text(value: Any) -> Optional[str]:
         if not s or (s.startswith("<") and s.endswith(">")) or re.fullmatch(r"\[[^\]\s]+\]", s):
             return None
         return s
+    if isinstance(value, list) and value and all(isinstance(x, str) for x in value):
+        # a recogniser's pieces of one utterance
+        return _text(" ".join(x.strip() for x in value if x.strip()))
     if isinstance(value, dict):
         for key in ("text", "reply", "content", "message"):
             if isinstance(value.get(key), str) and value[key].strip():
@@ -135,6 +138,69 @@ def _merged(turns: List[Dict[str, Any]]) -> List[Dict[str, Any]]:
         if len(t.get("ops") or []) < 2:
             t.pop("ops", None)
     return out
+
+
+#: sounds one line shows at most (a reply spoken in many pieces)
+AUDIO_MAX = 12
+
+
+def _sounds(value: Any, out: List[Dict[str, Any]], depth: int = 0) -> List[Dict[str, Any]]:
+    """Every recorded sound in *value* (``{"$media": sha, "mime": "audio/…"}``), in order."""
+    if isinstance(value, dict):
+        if "$media" in value:
+            if str(value.get("mime") or "").startswith("audio/"):
+                out.append(value)
+        elif depth < 4:
+            for x in value.values():
+                _sounds(x, out, depth + 1)
+    elif isinstance(value, list) and depth < 4:
+        for x in value[:64]:
+            _sounds(x, out, depth + 1)
+    return out
+
+
+def _with_audio(rows: List[Dict[str, Any]], turns: List[Dict[str, Any]]) -> None:
+    """Give each turn the sound of it. Its own step's, else: what the user
+    said is the sound recorded just before the step that heard it; what the
+    bot said is the sounds made after its step, up to the next turn."""
+    by_step = {}
+    for t in turns:
+        if t.get("step"):
+            by_step.setdefault(t["step"], t)
+    bot: Optional[Dict[str, Any]] = None
+    pending: List[List[Dict[str, Any]]] = []
+
+    def give(t: Dict[str, Any], sounds: List[Dict[str, Any]]) -> None:
+        have = t.setdefault("audio", [])
+        seen = {a.get("$media") for a in have}
+        for a in sounds:
+            if len(have) < AUDIO_MAX and a.get("$media") not in seen:
+                seen.add(a.get("$media"))
+                have.append(a)
+
+    for r in rows:
+        made = _sounds(r.get("outputs") or {}, [])
+        t = by_step.get(_step(r) or "")
+        if t is None:
+            if made:
+                pending.append(made)
+            continue
+        mine = made or _sounds(r.get("inputs") or {}, [])
+        if not mine and t["who"] == "user" and pending:
+            mine = pending.pop()
+        if bot is not None:
+            for sounds in pending:
+                give(bot, sounds)
+        pending = []
+        if mine:
+            give(t, mine)
+        bot = t if t["who"] == "bot" else None
+    if bot is not None:
+        for sounds in pending:
+            give(bot, sounds)
+    for t in turns:
+        if not t.get("audio"):
+            t.pop("audio", None)
 
 
 def conversation(rows: List[Dict[str, Any]], metadata: Dict[str, Any], egress: Iterable[str] = (),
@@ -206,4 +272,6 @@ def conversation(rows: List[Dict[str, Any]], metadata: Dict[str, Any], egress: I
         for i, t in enumerate(untimed):
             t["at"] = replies[i] - 1e-3 if i < len(replies) else last + (i + 1) * 1e-3
     turns.sort(key=lambda t: (t.get("at") is None, t.get("at") or 0))
-    return _merged(turns)
+    turns = _merged(turns)
+    _with_audio(rows, turns)
+    return turns

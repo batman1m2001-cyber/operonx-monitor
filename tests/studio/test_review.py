@@ -192,3 +192,24 @@ def test_the_assistant_turns_a_run_into_a_case(client, project, studio_tool):
     assert row["input"] == "cancel it" and text.split()[2] == row["id"]
     text, _, _ = studio_tool(client, pid, "turn_to_case", run="c2", dataset="reviewed")
     assert text.startswith("reviewed already has run c2 as a case")
+
+
+def test_a_conversation_line_carries_its_sound():
+    """A call recorded step by step: what was heard is the sound just before the step that
+    heard it, what was said is the sounds made after it; a transcript in pieces is one line."""
+    wav = lambda n: {"$media": f"{n:064x}", "mime": "audio/wav", "size": 100}  # noqa: E731
+    rows = [
+        {"op_id": "a", "op_name": "spoken", "wall_start": 1.0, "outputs": {"text": "Hello, is this Lan?"}},
+        {"op_id": "b", "op_name": "tts", "wall_start": 1.1, "inputs": {"text": "Hello, is this Lan?"},
+         "outputs": {"audio": ["[-9 -2 ... 3]"], "raw_wav": [wav(1), wav(2)]}},
+        {"op_id": "c", "op_name": "stt_input", "wall_start": 5.0, "outputs": {"audio_media": wav(3)}},
+        {"op_id": "d", "op_name": "stt", "wall_start": 5.1, "outputs": {"transcript": ["yes", "speaking"]}},
+        {"op_id": "e", "op_name": "spoken", "wall_start": 6.0, "outputs": {"text": "Your class is at eight."}},
+        {"op_id": "f", "op_name": "tts", "wall_start": 6.1, "outputs": {"raw_wav": [wav(4)]}},
+    ]
+    turns = conversation(rows, {})
+    assert [(t["who"], t["text"], [a["$media"][-1] for a in t.get("audio", [])]) for t in turns] == [
+        ("bot", "Hello, is this Lan?", ["1", "2"]), ("user", "yes speaking", ["3"]),
+        ("bot", "Your class is at eight.", ["4"])]
+    # no sound recorded: the lines say nothing about one
+    assert all("audio" not in t for t in conversation([r for r in rows if r["op_name"] in ("spoken", "stt")], {}))
