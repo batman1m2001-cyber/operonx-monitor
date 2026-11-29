@@ -8,12 +8,14 @@
 
 (() => {
   const mk = Account.el;
-  const ROLES = [["admin", "Admin"], ["editor", "Editor"], ["viewer", "Viewer"]];
+  const ROLES = [["admin", "Admin"], ["editor", "Editor"], ["viewer", "Viewer"], ["app", "App only"]];
   const HINT = {
     admin: "People, and everything an editor does.",
     editor: "Changes projects and runs code on this machine — only for people you would give a shell.",
     viewer: "Looks, changes nothing.",
+    app: "Nothing in the studio — signs in to a project's own web with what Project access gives them.",
   };
+  const NOW = {admin: "an admin", editor: "an editor", viewer: "a viewer", app: "app only: no studio access"};
   const list = document.getElementById("team");
   let people = [];
 
@@ -130,7 +132,7 @@
     try {
       const got = await Account.call("PATCH", `/api/admin/users/${p.id}`, {role});
       const stopped = got.stopped_turns ? `; ${got.stopped_turns} running assistant turn${got.stopped_turns > 1 ? "s" : ""} stopped` : "";
-      Account.toast(`${p.name || p.username} is now ${role === "admin" ? "an admin" : role === "editor" ? "an editor" : "a viewer"}${stopped}`);
+      Account.toast(`${p.name || p.username} is now ${NOW[role] || role}${stopped}`);
     } catch (e) { Account.toast(e.message, true); }
     load();
   }
@@ -325,7 +327,8 @@
     "EDIT assistant:changes": "The assistant changed files",
     "CLI cli:reset-password": "Password reset from the command line",
   };
-  const views = {people: document.getElementById("view-people"), activity: document.getElementById("view-activity")};
+  const views = {people: document.getElementById("view-people"), access: document.getElementById("view-access"),
+                 activity: document.getElementById("view-activity")};
   const actList = document.getElementById("activity");
   const fUser = document.getElementById("act-user");
   const fPid = document.getElementById("act-pid");
@@ -343,7 +346,8 @@
       for (const [k, v] of Object.entries(views)) v.hidden = k !== b.dataset.view;
       document.getElementById("btn-add").hidden = b.dataset.view !== "people";
       if (b.dataset.view === "activity") showActivity();
-      try { history.replaceState(null, "", b.dataset.view === "activity" ? "#activity" : location.pathname); } catch { /* fine */ }
+      if (b.dataset.view === "access") showAccess();
+      try { history.replaceState(null, "", b.dataset.view === "people" ? location.pathname : "#" + b.dataset.view); } catch { /* fine */ }
     };
   }
 
@@ -423,5 +427,143 @@
   fUser.onchange = () => showActivity();
   fPid.onchange = () => showActivity();
   more.onclick = () => showActivity(true);
-  if (location.hash === "#activity") document.querySelector('.teamtabs [data-view="activity"]').click();
+
+  /* ── Project access: what each person may do in a project's own web.
+   * The project declares its sections ([studio.access] in operonx.toml);
+   * a person gets a preset and, where needed, single keys. One line each. */
+  const accList = document.getElementById("access");
+  const accProject = document.getElementById("acc-project");
+  const accNote = document.getElementById("acc-note");
+  const accProblems = document.getElementById("acc-problems");
+  let accLoaded = false;
+  let acc = null;   // {project, declared, people} of the picked project
+
+  async function showAccess() {
+    if (!accLoaded) {
+      accLoaded = true;
+      let projects = [];
+      try { projects = (await Account.call("GET", "/api/admin/access")).projects; }
+      catch (e) { accList.textContent = ""; accList.append(mk("div", "nomatch", e.message)); return; }
+      accProject.textContent = "";
+      for (const p of projects) {
+        const o = mk("option", null, p.app ? `${p.name} — ${p.app}` : p.name);
+        o.value = p.pid;
+        accProject.append(o);
+      }
+      accProject.disabled = !projects.length;
+      if (!projects.length) {
+        accProject.append(mk("option", null, "No project declares any"));
+        accList.textContent = "";
+        accList.append(mk("div", "nomatch", "No opened project declares [studio.access] in its operonx.toml."));
+        return;
+      }
+    }
+    if (accProject.value) loadAccess();
+  }
+
+  async function loadAccess() {
+    try { acc = await Account.call("GET", `/api/p/${accProject.value}/access`); }
+    catch (e) { accList.textContent = ""; accList.append(mk("div", "nomatch", e.message)); return; }
+    drawAccess();
+  }
+
+  function drawAccess() {
+    closeMenu();
+    const decl = acc.declared;
+    const total = decl.sections.reduce((n, s) => n + s.actions.length, 0);
+    accNote.textContent = `${decl.sections.length} sections · ${total} rights · declared in operonx.toml`;
+    accProblems.textContent = "";
+    for (const text of decl.problems || []) accProblems.append(mk("div", "accproblem", `operonx.toml: ${text}`));
+    accList.textContent = "";
+    for (const p of acc.people) {
+      const admin = p.role === "admin";
+      const fixed = admin || p.disabled;
+      const row = mk("div", "projrow accrow" + (p.disabled ? " off" : ""));
+      row.dataset.user = p.username;
+      const who = mk("div", "accwho");
+      who.append(Account.avatar(p), mk("span", "name", p.name || p.username));
+      if (p.disabled) who.append(mk("span", "tag off", "Disabled"));
+      else if (admin) who.append(mk("span", "tag", "Admin"));
+      else if (p.role === "app") who.append(mk("span", "tag via", "App only"));
+      row.append(who);
+
+      const preset = mk("select", "rolepick");
+      preset.setAttribute("aria-label", `Preset of ${p.name || p.username}`);
+      const names = admin ? [["", "Everything"]] : [["", "No preset"], ...Object.keys(decl.roles).map((n) => [n, n])];
+      for (const [v, label] of names) {
+        const o = mk("option", null, label);
+        o.value = v;
+        o.selected = v === (p.preset || "");
+        preset.append(o);
+      }
+      preset.disabled = fixed;
+      if (admin) preset.title = "An admin holds every right in every project";
+      preset.onchange = () => saveAccess(p, preset.value, p.keys);
+      row.append(preset);
+
+      const chips = mk("div", "accchips");
+      for (const s of decl.sections) {
+        const have = s.actions.filter((a) => p.held.includes(`${s.key}.${a}`)).length;
+        const chip = mk("button", "accchip" + (have === s.actions.length ? " all" : have ? " some" : ""));
+        chip.type = "button";
+        chip.append(mk("span", null, s.label), mk("span", "n", `${have}/${s.actions.length}`));
+        chip.setAttribute("aria-label", `${s.label}: ${have} of ${s.actions.length} for ${p.name || p.username}`);
+        chip.setAttribute("aria-haspopup", "menu");
+        chip.onclick = (ev) => { ev.stopPropagation(); sectionMenu(p, s, chip, fixed); };
+        chips.append(chip);
+      }
+      row.append(chips);
+      accList.append(row);
+    }
+    if (!acc.people.length) accList.append(mk("div", "nomatch", "Nobody is on the team yet."));
+  }
+
+  /* one section's actions for one person: a tick from the preset can't be
+   * taken off here (change the preset); the rest are the person's own keys */
+  function sectionMenu(p, s, anchor, fixed) {
+    closeMenu();
+    const from = new Set((acc.declared.roles[p.preset] || []));
+    const pop = mk("div", "popover rowmenu accmenu");
+    pop.setAttribute("role", "menu");
+    pop.append(mk("div", "accmenu-head", `${s.label} — ${p.name || p.username}`));
+    for (const a of s.actions) {
+      const key = `${s.key}.${a}`;
+      const line = mk("label", "acctick");
+      const box = mk("input");
+      box.type = "checkbox";
+      box.checked = p.held.includes(key);
+      box.disabled = fixed || from.has(key);
+      const text = mk("span", null, a);
+      line.append(box, text);
+      if (from.has(key) && !fixed) line.append(mk("span", "from", `from ${p.preset}`));
+      box.onchange = () => {
+        const keys = new Set(p.keys);
+        box.checked ? keys.add(key) : keys.delete(key);
+        saveAccess(p, p.preset, [...keys]);
+      };
+      pop.append(line);
+    }
+    if (fixed) pop.append(mk("p", "rowmenu-why", p.disabled ? "A disabled account holds nothing" : "An admin holds every right in every project"));
+    const r = anchor.getBoundingClientRect();
+    pop.style.left = `${Math.max(8, Math.min(r.left, document.documentElement.clientWidth - 248))}px`;
+    document.body.append(pop);
+    const h = pop.getBoundingClientRect().height;
+    const below = r.bottom + 4 + h <= window.innerHeight || r.top - 4 - h < 0;
+    pop.style.top = `${(below ? r.bottom + 4 : r.top - 4 - h) + window.scrollY}px`;
+    openMenu = pop;
+  }
+
+  async function saveAccess(p, preset, keys) {
+    try {
+      const got = await Account.call("PUT", `/api/p/${accProject.value}/access/${p.id}`, {preset: preset || "", keys});
+      Object.assign(p, got.person);
+      const n = p.held.length;
+      Account.toast(n ? `${p.name || p.username} holds ${n} right${n > 1 ? "s" : ""} in ${acc.project}` : `${p.name || p.username} has no access to ${acc.project}`);
+    } catch (e) { Account.toast(e.message, true); }
+    drawAccess();
+  }
+  accProject.onchange = loadAccess;
+
+  const first = document.querySelector(`.teamtabs [data-view="${location.hash.slice(1)}"]`);
+  if (first && location.hash !== "#people") first.click();
 })();
