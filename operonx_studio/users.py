@@ -41,7 +41,10 @@ __all__ = ["ROLES", "AgentTokens", "PasswordError", "Throttle", "UserStore", "ha
 
 LOGGER = logging.getLogger(__name__)
 
-ROLES = ("admin", "editor", "viewer")
+#: ``app`` is someone who uses a project's own web (operonx_studio/grants.py)
+#: and nothing in the studio: no level in access.ROLE_LEVEL, so every
+#: studio route but the open ones refuses them.
+ROLES = ("admin", "editor", "viewer", "app")
 USERNAME = re.compile(r"^[a-z0-9][a-z0-9._-]{0,31}$")
 
 #: A session lasts this long from its last use.
@@ -135,6 +138,15 @@ CREATE TABLE IF NOT EXISTS web_sessions (
     label       TEXT NOT NULL DEFAULT ''
 );
 CREATE INDEX IF NOT EXISTS web_sessions_by_user ON web_sessions (user);
+CREATE TABLE IF NOT EXISTS project_access (
+    user     TEXT NOT NULL,
+    project  TEXT NOT NULL,
+    preset   TEXT NOT NULL DEFAULT '',
+    keys     TEXT NOT NULL DEFAULT '[]',
+    updated  REAL NOT NULL,
+    by       TEXT,
+    PRIMARY KEY (user, project)
+);
 CREATE TABLE IF NOT EXISTS audit (
     id        INTEGER PRIMARY KEY AUTOINCREMENT,
     at        REAL NOT NULL,
@@ -209,6 +221,9 @@ class UserStore:
             # the Google address a person signs in with (Google's device sign-in)
             if "email" not in {r[1] for r in self._db.execute("PRAGMA table_info(users)")}:
                 self._db.execute("ALTER TABLE users ADD COLUMN email TEXT")
+            # the project whose web a session signs in to; NULL: the studio itself
+            if "app" not in {r[1] for r in self._db.execute("PRAGMA table_info(web_sessions)")}:
+                self._db.execute("ALTER TABLE web_sessions ADD COLUMN app TEXT")
         self._cache: Dict[str, Tuple[float, Any]] = {}
         # the studio prunes at start (app.py); after that, once a day as rows arrive
         self._pruned = time.time()
@@ -328,6 +343,7 @@ class UserStore:
     def delete(self, uid: str) -> None:
         with self._lock:
             self._db.execute("DELETE FROM web_sessions WHERE user = ?", (uid,))
+            self._db.execute("DELETE FROM project_access WHERE user = ?", (uid,))
             self._db.execute("DELETE FROM users WHERE id = ?", (uid,))
         self._changed()
 
@@ -340,17 +356,22 @@ class UserStore:
 
     # ── sessions ──
 
-    def start_session(self, uid: str, label: str = "") -> str:
+    def start_session(self, uid: str, label: str = "", app: Optional[str] = None) -> str:
+        """A session for the studio, or — with *app*, a project's name — for
+        that project's own web only."""
         token = secrets.token_urlsafe(32)
         now = time.time()
-        self._q("INSERT INTO web_sessions (token_hash, user, created, last_seen, expires, label)"
-                " VALUES (?, ?, ?, ?, ?, ?)", (_token_hash(token), uid, now, now, now + SESSION_TTL, label[:120]))
+        self._q("INSERT INTO web_sessions (token_hash, user, created, last_seen, expires, label, app)"
+                " VALUES (?, ?, ?, ?, ?, ?, ?)",
+                (_token_hash(token), uid, now, now, now + SESSION_TTL, label[:120], app))
         self._q("UPDATE users SET last_seen = ? WHERE id = ?", (now, uid))
         return token
 
-    def resolve(self, token: str) -> Tuple[Optional[Dict[str, Any]], Optional[str], bool]:
+    def resolve(self, token: str, app: Optional[str] = None) -> Tuple[Optional[Dict[str, Any]], Optional[str], bool]:
         """(the person, the session's hash, whether its 30 days just moved
-        on) for a session cookie; (None, None, False) when it signs nobody in."""
+        on) for a session cookie; (None, None, False) when it signs nobody in.
+        A session belongs to the studio or to one project's web (*app*) and
+        signs nobody in anywhere else."""
         if not token or len(token) > 200:
             return None, None, False
         th = _token_hash(token)
@@ -365,6 +386,8 @@ class UserStore:
         now = time.time()
         if sess["expires"] < now:
             self.end_session(token)
+            return None, None, False
+        if (sess.get("app") or None) != app:
             return None, None, False
         user = self.cached_user(sess["user"])
         if user is None or user["disabled"]:
@@ -398,6 +421,43 @@ class UserStore:
     def session_counts(self) -> Dict[str, int]:
         rows = self._q("SELECT user, COUNT(*) AS n FROM web_sessions WHERE expires >= ? GROUP BY user", (time.time(),))
         return {r["user"]: int(r["n"]) for r in rows}
+
+    # ── what a person may do in a project's own web (grants.py) ──
+
+    @staticmethod
+    def _grant(row: sqlite3.Row) -> Dict[str, Any]:
+        out = dict(row)
+        try:
+            keys = json.loads(out["keys"])
+        except ValueError:
+            keys = []
+        out["keys"] = [str(k) for k in keys] if isinstance(keys, list) else []
+        return out
+
+    def grant(self, uid: str, project: str) -> Optional[Dict[str, Any]]:
+        def look():
+            rows = self._q("SELECT * FROM project_access WHERE user = ? AND project = ?", (uid, project))
+            return self._grant(rows[0]) if rows else None
+        return self._cached(f"g:{uid}:{project}", look)
+
+    def grants(self, project: str) -> Dict[str, Dict[str, Any]]:
+        """Everyone's grant in *project*, by user id."""
+        return {r["user"]: self._grant(r)
+                for r in self._q("SELECT * FROM project_access WHERE project = ?", (project,))}
+
+    def set_grant(self, uid: str, project: str, *, preset: str = "", keys: Iterable[str] = (),
+                  by: Optional[str] = None) -> Optional[Dict[str, Any]]:
+        """A person's preset and single keys in *project*; neither: no grant."""
+        keys = sorted({str(k) for k in keys})
+        if not preset and not keys:
+            self._q("DELETE FROM project_access WHERE user = ? AND project = ?", (uid, project))
+        else:
+            self._q("INSERT INTO project_access (user, project, preset, keys, updated, by) VALUES (?, ?, ?, ?, ?, ?)"
+                    " ON CONFLICT (user, project) DO UPDATE SET preset = excluded.preset, keys = excluded.keys,"
+                    " updated = excluded.updated, by = excluded.by",
+                    (uid, project, preset, json.dumps(keys), time.time(), by))
+        self._changed()
+        return self.grant(uid, project)
 
     # ── the activity log (§2.6) ──
 
