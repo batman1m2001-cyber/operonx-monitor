@@ -31,6 +31,7 @@
   </div>
   <div class="teamtabs" role="tablist" aria-label="Team">
     <button type="button" role="tab" data-view="people" aria-selected="true" class="on">People</button>
+    <button type="button" role="tab" data-view="access" aria-selected="false">Project access</button>
     <button type="button" role="tab" data-view="activity" aria-selected="false">Activity</button>
   </div>
   <section id="view-people">
@@ -38,8 +39,18 @@
     <div><b>Admin</b><span>People, and everything an editor does.</span></div>
     <div><b>Editor</b><span>Changes projects, runs jobs, services and the playground. That runs code on this machine: give it only to people you would give a shell.</span></div>
     <div><b>Viewer</b><span>Looks at flows, runs and evals; changes nothing.</span></div>
+    <div><b>App only</b><span>Nothing in the studio. Signs in to a project's own web with what Project access gives them.</span></div>
   </div>
   <div class="projlist teamlist" id="team" aria-live="polite"></div>
+  </section>
+  <section id="view-access" hidden>
+    <div class="actfilters">
+      <label class="actfilter"><span>Project</span><select id="acc-project" aria-label="Project"></select></label>
+      <span class="spacer"></span>
+      <span class="note actkept" id="acc-note"></span>
+    </div>
+    <div id="acc-problems"></div>
+    <div class="projlist acclist" id="access" aria-live="polite"></div>
   </section>
   <section id="view-activity" hidden>
     <div class="actfilters">

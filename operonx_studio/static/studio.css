@@ -3834,7 +3834,7 @@ body[data-role="viewer"] .needs-edit { display: none !important; }
 
 /* ── the Team page (team.js) ───────────────────────────────────────── */
 .teampage .homehead { align-items: flex-start; }
-.roleguide { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; margin: 0 0 18px; }
+.roleguide { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 10px; margin: 0 0 18px; }
 .roleguide > div { background: var(--card); border-radius: var(--r-md);
   padding: 10px 12px; font-size: var(--fs-sm); color: var(--text-2); line-height: 1.45; }
 .roleguide b { display: block; color: var(--text); font-size: var(--fs-md); margin-bottom: 2px; }
@@ -3910,6 +3910,45 @@ button.danger-fill:hover { background: var(--bg-red51); border-color: var(--line
   .actwhat { grid-column: 1 / -1; }
   .actfilter { flex: 1 1 140px; }
   .actfilter select { min-width: 0; width: 100%; }
+}
+
+/* Project access: one line per person — who, their preset, a chip per section */
+.accrow { cursor: default; display: grid; grid-template-columns: minmax(130px, 220px) 116px minmax(0, 1fr);
+  gap: 10px; align-items: center; padding: 8px 16px; }
+.accrow:hover { background: var(--surface); }
+.accwho { display: flex; align-items: center; gap: 9px; min-width: 0; }
+.accwho .avatar { width: 26px; height: 26px; font-size: var(--fs-xs); flex: none; }
+.accwho .name { font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.accrow.off .name { color: var(--text-3); }
+.accrow .tag { flex: none; font-size: var(--fs-xs); font-weight: 600; padding: 1px 8px; border-radius: var(--r-pill);
+  background: var(--accent-soft); color: var(--accent-strong); }
+.accrow .tag.off { background: var(--surface-3); color: var(--text-2); }
+.accrow .tag.via { background: var(--signal-soft); color: var(--signal-strong); }
+.accrow .rolepick { min-width: 0; width: 100%; }
+.accchips { display: flex; gap: 4px; flex-wrap: wrap; min-width: 0; }
+.accchip { display: inline-flex; align-items: center; gap: 5px; min-height: 28px; padding: 0 8px;
+  border-radius: var(--r-pill); border: 1px solid var(--border); background: none; color: var(--text-3);
+  font-size: var(--fs-sm); font-weight: 500; }
+.accchip .n { font-variant-numeric: tabular-nums; font-size: var(--fs-xs); opacity: .8; }
+.accchip.some { color: var(--text); border-color: var(--accent); }
+.accchip.all { color: var(--accent-strong); background: var(--accent-soft); border-color: transparent; }
+.accchip:hover { background: var(--surface-2); color: var(--text); }
+.accmenu { min-width: 232px; padding: 8px; }
+.accmenu-head { padding: 2px 8px 8px; font-size: var(--fs-sm); color: var(--text-2); font-weight: 600; }
+.acctick { display: flex; align-items: center; gap: 9px; min-height: 34px; padding: 0 8px; border-radius: var(--r-sm); }
+.acctick:hover { background: var(--surface-2); }
+.acctick .from { margin-left: auto; color: var(--text-3); font-size: var(--fs-xs); }
+.accproblem { margin: 0 0 8px; padding: 8px 12px; border-radius: var(--r-md); background: var(--warn-soft);
+  color: var(--warn); font-size: var(--fs-sm); }
+@media (max-width: 1000px) { .roleguide { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+@media (max-width: 900px) {
+  .accrow { grid-template-columns: minmax(0, 1fr) 130px; }
+  .accchips { grid-column: 1 / -1; }
+}
+@media (max-width: 760px) {
+  .roleguide { grid-template-columns: 1fr; }
+  .teamtabs { overflow-x: auto; }
+  .teamtabs button { flex: none; }
 }
 
 /* ── toast: one shared voice for action feedback ──────────────────── */
