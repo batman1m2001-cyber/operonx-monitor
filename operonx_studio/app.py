@@ -986,6 +986,7 @@ def build_studio_app(recents: Optional[Recents] = None):
     #   OPERONX_STUDIO_AUTH=off    no sign-in: everyone is the first admin (trusted networks, the tests)
     from .users import (
         AgentTokens,
+        ROLES,
         PasswordError,
         Throttle,
         UserStore,
@@ -1061,7 +1062,8 @@ def build_studio_app(recents: Optional[Recents] = None):
         """One activity row for this request, if it is one the log keeps."""
         note = getattr(request.state, "audit", None) or {"route": route or request.url.path, "level": None,
                                                          "params": {}, "detail": {}}
-        if not recorded(request.method, note["route"], note["level"], status) or note["route"] == "/api/login":
+        if (not recorded(request.method, note["route"], note["level"], status)
+                or note["route"] in ("/api/login", "/api/app/login")):
             return                      # a sign-in is recorded by its handler, with the name it tried
         who = getattr(request.state, "user", None) or {}
         try:
@@ -1182,6 +1184,10 @@ def build_studio_app(recents: Optional[Recents] = None):
             # only someone who knew the password learns this
             note(403, user)
             return JSONResponse({"error": "This account is disabled — ask an admin"}, status_code=403)
+        if user["role"] == "app":
+            note(403, user)
+            return JSONResponse({"error": "This account signs in to a project's app, not to the studio"},
+                                status_code=403)
         note(200, user)
         throttle.clear(*keys)
         token = users.start_session(user["id"], label=request.headers.get("user-agent", ""))
@@ -1297,6 +1303,10 @@ def build_studio_app(recents: Optional[Recents] = None):
         if user["disabled"]:
             note(403, user)
             return JSONResponse({"error": "This account is disabled — ask an admin"}, status_code=403)
+        if user["role"] == "app":
+            note(403, user)
+            return JSONResponse({"error": "This account signs in to a project's app, not to the studio"},
+                                status_code=403)
         note(200, user)
         token = users.start_session(user["id"], label=request.headers.get("user-agent", ""))
         response = JSONResponse({"ok": True, "user": _person(user, "web")})
@@ -1355,6 +1365,174 @@ def build_studio_app(recents: Optional[Recents] = None):
         ended = users.end_sessions(row["id"], keep=getattr(request.state, "session", None))
         return JSONResponse({"ok": True, "ended_sessions": ended})
 
+    # ── a project's own web: who may do what in it (grants.py) ──
+
+    from . import grants as _grants
+
+    def _declaring(project: str) -> Any:
+        """The one opened project called *project* and what it declares, or
+        the JSON refusal."""
+        refs = [r for r in recents.ordered() if r.exists and r.name == project]
+        if not refs:
+            return JSONResponse({"error": f"The studio has no project called {project}"}, status_code=404)
+        if len(refs) > 1:
+            return JSONResponse({"error": f"The studio has {len(refs)} projects called {project}"}, status_code=409)
+        decl = _grants.declared(refs[0].root)
+        if decl is None:
+            return JSONResponse({"error": f"{project} declares no [studio.access] in operonx.toml"}, status_code=404)
+        return refs[0], decl
+
+    def _app_person(user: Dict[str, Any], project: str, decl: Dict[str, Any]) -> Dict[str, Any]:
+        return {"user": {"id": user["id"], "username": user["username"], "name": user.get("name") or user["username"]},
+                "must_change": bool(user["must_change"]), "project": project, "app": decl["app"],
+                "keys": _grants.held(decl, user, users.grant(user["id"], project))}
+
+    def _bearer(request: Any) -> str:
+        head = request.headers.get("authorization", "")
+        return head[7:].strip() if head.lower().startswith("bearer ") else ""
+
+    @app.post("/api/app/login")
+    def app_login(body: Dict[str, Any], request: Request) -> JSONResponse:
+        """A project's web signs someone in: the same check, throttle and log
+        as the studio's own sign-in, and a session good for that web only.
+        Someone who holds no key there is not signed in."""
+        project = str(body.get("project") or "")[:120]
+        username = str(body.get("username") or "").strip().lower()[:64]
+        password = str(body.get("password") or "")[:1024]
+        # the web names the browser's address; the peer is the web's server
+        keys = (f"user:{username}", f"app:{project}:{str(body.get('client') or _client(request))[:64]}")
+        known = users.by_name(username)
+        if known is not None and throttle.password_changed(keys[0], known["pw"]):
+            throttle.clear(*keys)
+        wait = throttle.locked(*keys)
+        if wait > 0:
+            secs = int(wait) + 1
+            return JSONResponse({"error": f"Too many attempts — try again in {secs} s", "retry_after": secs},
+                                status_code=429, headers={"Retry-After": str(secs)})
+        found = _declaring(project)
+        user = users.check(username, password)
+
+        def note(status: int, who: Optional[Dict[str, Any]]) -> None:
+            users.audit(user=who["id"] if who else None, username=who["username"] if who else None, via="app",
+                        method="POST", route="/api/app/login", status=status,
+                        pid=None if isinstance(found, JSONResponse) else found[0].id,
+                        detail={"username": username[:64], "project": project})
+
+        if user is None:
+            throttle.fail(*keys, pw=known["pw"] if known else None)
+            note(401, users.by_name(username))
+            return JSONResponse({"error": "Wrong username or password."}, status_code=401)
+        if isinstance(found, JSONResponse):
+            return found
+        if user["disabled"]:
+            note(403, user)
+            return JSONResponse({"error": "This account is disabled — ask an admin"}, status_code=403)
+        out = _app_person(user, project, found[1])
+        if not out["keys"]:
+            note(403, user)
+            return JSONResponse({"error": f"You have no access to {found[1]['app'] or project} — ask an admin"},
+                                status_code=403)
+        note(200, user)
+        throttle.clear(*keys)
+        out["token"] = users.start_session(user["id"], label=f"app: {project}", app=project)
+        return JSONResponse(out)
+
+    def _app_session(request: Any) -> Any:
+        """(the person's row, the session hash, the project, what it declares)
+        for the web's bearer token, or the JSON refusal."""
+        token, project = _bearer(request), str(request.query_params.get("project") or "")[:120]
+        user, session, _ = users.resolve(token, app=project) if token and project else (None, None, False)
+        if user is None:
+            return JSONResponse({"error": "sign in again"}, status_code=401)
+        found = _declaring(project)
+        if isinstance(found, JSONResponse):
+            return found
+        return user, session, project, found[1]
+
+    @app.get("/api/app/session")
+    def app_session(request: Request) -> JSONResponse:
+        """Who the web's session is and the keys they hold now."""
+        got = _app_session(request)
+        return got if isinstance(got, JSONResponse) else JSONResponse(_app_person(got[0], got[2], got[3]))
+
+    @app.post("/api/app/logout")
+    def app_logout(request: Request) -> JSONResponse:
+        got = _app_session(request)
+        if not isinstance(got, JSONResponse):
+            users.end_session_hash(got[1])
+        return JSONResponse({"ok": True})
+
+    @app.post("/api/app/password")
+    def app_password(body: Dict[str, Any], request: Request) -> JSONResponse:
+        """Choose your own password from the web, by the studio's rules."""
+        got = _app_session(request)
+        if isinstance(got, JSONResponse):
+            return got
+        row, session = got[0], got[1]
+        new = str(body.get("new") or "")
+        if not row["must_change"] and not check_password(str(body.get("current") or ""), row["pw"]):
+            return JSONResponse({"error": "Your current password is not right"}, status_code=400)
+        problem = password_problem(new, row["username"])
+        if problem is None and check_password(new, row["pw"]):
+            problem = "Choose a password different from the one you have."
+        if problem:
+            return JSONResponse({"error": problem}, status_code=400)
+        users.set_password(row["id"], new, must_change=False)
+        users.end_sessions(row["id"], keep=session)
+        users.audit(user=row["id"], username=row["username"], via="app", method="POST", route="/api/app/password",
+                    status=200, detail={"project": got[2]})
+        return JSONResponse({"ok": True})
+
+    @app.get("/api/admin/access")
+    def admin_access_projects() -> JSONResponse:
+        """The opened projects whose web declares sections."""
+        rows = []
+        for ref in sorted((r for r in recents.ordered() if r.exists), key=lambda r: r.name):
+            decl = _grants.declared(ref.root)
+            if decl is not None:
+                rows.append({"pid": ref.id, "name": ref.name, "app": decl["app"],
+                             "people": len(users.grants(ref.name))})
+        return JSONResponse({"projects": rows})
+
+    def _access_row(user: Dict[str, Any], decl: Dict[str, Any], grant: Optional[Dict[str, Any]]) -> Dict[str, Any]:
+        return {"id": user["id"], "username": user["username"], "name": user.get("name") or "",
+                "role": user["role"], "disabled": user["disabled"],
+                "preset": (grant or {}).get("preset") or "",
+                "keys": _grants.expand(decl, (grant or {}).get("keys") or []),
+                "held": _grants.held(decl, user, grant)}
+
+    @app.get("/api/p/{pid}/access")
+    def project_access(pid: str) -> JSONResponse:
+        """What the project's web declares, and what each person holds."""
+        ref = recents.get(pid)
+        if ref is None:
+            return JSONResponse({"error": "no such project"}, status_code=404)
+        decl = _grants.declared(ref.root)
+        if decl is None:
+            return JSONResponse({"project": ref.name, "declared": None, "people": []})
+        given = users.grants(ref.name)
+        return JSONResponse({"project": ref.name, "declared": decl,
+                             "people": [_access_row(u, decl, given.get(u["id"])) for u in users.users()]})
+
+    @app.put("/api/p/{pid}/access/{uid}")
+    def project_access_set(pid: str, uid: str, body: Dict[str, Any], request: Request) -> JSONResponse:
+        """A person's preset and single keys in this project's web. A change
+        holds from the web's next question to the studio."""
+        ref = recents.get(pid)
+        decl = _grants.declared(ref.root) if ref is not None else None
+        if ref is None or decl is None:
+            return JSONResponse({"error": "this project declares no [studio.access]"}, status_code=404)
+        row = users.user(uid)
+        if row is None:
+            return JSONResponse({"error": "no such person"}, status_code=404)
+        preset = str(body.get("preset") or "")
+        if preset and preset not in decl["roles"]:
+            return JSONResponse({"error": f"{ref.name} declares no role called {preset}"}, status_code=400)
+        asked = [str(k) for k in (body.get("keys") or [])] if isinstance(body.get("keys"), list) else []
+        keys = [k for k in _grants.expand(decl, asked) if k not in decl["roles"].get(preset, [])]
+        grant = users.set_grant(uid, ref.name, preset=preset, keys=keys, by=request.state.user.get("id"))
+        return JSONResponse({"person": _access_row(row, decl, grant)})
+
     # ── people (admins): the Team page and its API ──
 
     @app.get("/team")
@@ -1391,7 +1569,7 @@ def build_studio_app(recents: Optional[Recents] = None):
     @app.get("/api/admin/users")
     def admin_users() -> JSONResponse:
         counts = users.session_counts()
-        return JSONResponse({"users": [_user_out(u, counts) for u in users.users()], "roles": ["admin", "editor", "viewer"]})
+        return JSONResponse({"users": [_user_out(u, counts) for u in users.users()], "roles": list(ROLES)})
 
     @app.post("/api/admin/users")
     def admin_add(body: Dict[str, Any]) -> JSONResponse:
@@ -1432,14 +1610,14 @@ def build_studio_app(recents: Optional[Recents] = None):
         if "role" in body and body["role"] != row["role"]:
             if uid == me_id:
                 return JSONResponse({"error": "You can't change your own role"}, status_code=400)
-            if body["role"] not in ("admin", "editor", "viewer"):
-                return JSONResponse({"error": "A role is admin, editor or viewer"}, status_code=400)
+            if body["role"] not in ROLES:
+                return JSONResponse({"error": f"A role is one of {', '.join(ROLES)}"}, status_code=400)
             update["role"] = body["role"]
         if "disabled" in body and bool(body["disabled"]) != row["disabled"]:
             if uid == me_id:
                 return JSONResponse({"error": "You can't disable yourself"}, status_code=400)
             update["disabled"] = bool(body["disabled"])
-        rank = {"viewer": 0, "editor": 1, "admin": 2}
+        rank = {"app": -1, "viewer": 0, "editor": 1, "admin": 2}
         demoted = "role" in update and rank[update["role"]] < rank[row["role"]]
         disabled = bool(update.get("disabled"))
         if (demoted or disabled) and row["role"] == "admin" and not row["disabled"] and users.active_admins() <= 1:

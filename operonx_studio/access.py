@@ -79,6 +79,16 @@ ACCESS: Dict[Tuple[str, str], str] = {
     ("POST", "/api/admin/users/{uid}/password"): "admin",
     ("DELETE", "/api/admin/users/{uid}"): "admin",
 
+
+    # ── a project's own web (grants.py): its sign-in door, and who holds what ──
+    ("POST", "/api/app/login"): "open",       # the same check and throttle as /api/login
+    ("GET", "/api/app/session"): "open",      # its own bearer token decides
+    ("POST", "/api/app/logout"): "open",
+    ("POST", "/api/app/password"): "open",
+    ("GET", "/api/admin/access"): "admin",
+    ("GET", f"{P}/access"): "admin",
+    ("PUT", f"{P}/access/{{uid}}"): "admin",
+
     # ── home ──
     ("GET", "/"): "read",
     ("GET", "/api/projects"): "read",
@@ -273,7 +283,8 @@ def is_open_path(path: str) -> bool:
     because the middleware runs before routing; test_access.py checks it
     agrees with the table for every route."""
     return (path in ("/login", "/api/login", "/logout", "/.well-known/operonx-studio",
-                     "/api/login/google", "/api/login/google/start", "/api/login/google/poll")
+                     "/api/login/google", "/api/login/google/start", "/api/login/google/poll",
+                     "/api/app/login", "/api/app/session", "/api/app/logout", "/api/app/password")
             or path == "/static" or path.startswith("/static/"))
 
 

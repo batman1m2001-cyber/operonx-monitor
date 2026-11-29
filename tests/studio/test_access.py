@@ -141,7 +141,7 @@ def test_anonymous_gets_401_or_the_login_page_everywhere_but_open(people):
 def test_admin_routes_refuse_editors_and_viewers(people):
     team = people["team"]
     admin_routes = _by_level(team, "admin")
-    assert len(admin_routes) == 10   # /team, the five /api/admin/users routes, the activity log, the three git-tokens routes
+    assert len(admin_routes) == 13   # /team, the five /api/admin/users routes, the activity log, the three git-tokens routes, the three project-access routes
     for who in ("editor", "viewer"):
         team.use(people[who]["token"])
         for method, path in admin_routes:
