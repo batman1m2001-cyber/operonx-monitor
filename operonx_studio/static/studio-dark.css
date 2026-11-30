@@ -59,8 +59,9 @@
   --tc-git: #fb9a5c; --tc-web: #9fb0ff;
   --ch-1: #3987e5; --ch-2: #d95926; --ch-3: #199e70; --ch-4: #c98500;
   --ch-5: #d55181; --ch-6: #008300; --ch-7: #9085e9; --ch-8: #e66767;
-  --sel: #16233a;
-  --sel-line: #5e9cf2;
+  /* the chosen row is the brand's lavender; blue (--signal) stays for what is live */
+  --sel: color-mix(in srgb, var(--accent) 15%, transparent);
+  --sel-line: var(--accent);
   /* node kinds — the same six families, re-stepped for the dark canvas
      with the palette validator (all pairs, against --surface: lightness
      band, chroma, CVD ΔE ≥ 8.1, normal-vision ΔE ≥ 15.1, contrast) and
@@ -502,3 +503,25 @@
 /* the bar and the rail lie on the same blurred copy wherever only the backdrop is under them (not over the flow canvas or the Factory) */
 :root[data-gpu="soft"][data-theme="dark"]:not([data-glass="solid"]) body.floatframe:not(.ax-focus):not([data-tab="flow"]) :is(header.bar, .rail) {
   background: linear-gradient(var(--glass-clear), var(--glass-clear)), url("/static/backdrop-dark-soft.webp") center / cover no-repeat fixed; }
+
+/* ── glass cards ─────────────────────────────────────────────────────────────────────────────────
+ * A card was a flat 5% white tint, so on the moving backdrop it sank out of sight (the owner: "flat",
+ * "chìm vào background"). It stays see-through glass, but with what real glass has at its edges:
+ * a sheen brighter at the top-left, a lavender rim, a lit top edge, a dark hairline outside that
+ * parts it from whatever is behind, and a shadow under it. Shadows and gradients only, no blur: free
+ * without a GPU. Rows, table heads and wells inside a card keep their own tints. */
+:root[data-theme="dark"] :is(.browser, .foldbox, .rtree, .cmpcard, .stattile, .vizcard, .facts, .setform,
+  .playconn, .playchat, .playvoice, .playsim, .simconv, .evcard, .svccard, .revlist, .revconvo, .pwop, .pwsamples,
+  .alcard, .tplcard, .iocard, .rh-cat, .rh-addcard, .ax-card, .xpcard, .xpmetric, .xpgroup, .evds, .kbtext, .kbinspect) {
+  background: linear-gradient(165deg, rgba(255, 255, 255, .095), rgba(255, 255, 255, .035) 120px,
+    color-mix(in srgb, var(--accent) 6%, rgba(255, 255, 255, .02)));
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, .16),
+    inset 0 0 0 1px color-mix(in srgb, var(--accent) 24%, rgba(255, 255, 255, .06)),
+    0 0 0 1px rgba(0, 0, 0, .45), 0 18px 36px -14px rgba(0, 0, 0, .70); }
+/* a row you can open shows it with a breath of lavender (the card's own tint made hover vanish) */
+:root[data-theme="dark"] :is(.revrow:not(.sel), .jrow:not(.sel), .xpcase:not(.bad) > .xprow.click, .rh-top):hover {
+  background: color-mix(in srgb, var(--accent) 9%, transparent); }
+/* an empty screen's note: lavender-lit, not a grey dashed outline */
+:root[data-theme="dark"] .panenote {
+  border-color: color-mix(in srgb, var(--accent) 34%, transparent);
+  background: linear-gradient(180deg, color-mix(in srgb, var(--accent) 9%, transparent), color-mix(in srgb, var(--accent) 2%, transparent) 70%); }
