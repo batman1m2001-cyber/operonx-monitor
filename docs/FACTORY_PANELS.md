@@ -93,12 +93,12 @@ laid down first. Drawn by `docs/img/canvas/cosmos.html` (canvas 2D, seeded; open
 
 
 **The backdrop, third version (the owner's): the night sea and the word.** Over the cosmos above, untouched: a plain
-deep-violet gradient laid on with `screen` (it lifts only the dark; violet, not the first deep navy, which mixed with the lavender into grey; no shapes, which read as
+near-black ink gradient laid on with `screen` (it lifts only the dark; the first deep navy mixed with the lavender into grey, and violet tinted the whole studio purple; no shapes, which read as
 brush strokes), and the word *operonx* in lavender star dust (gold was a second colour in the sky) as wide as the sky — Charmonman, each letter its own size, lean
 and height, faint enough that it is seen only when the whole picture is. Stars are left out wherever a strand or the
 arch runs, and the eight accent stars that burst like the helix's nodes stay 150 px clear of them. Drawn by
 `docs/img/canvas/sea/sea.html` over `backdrop-base.webp` (the second version) — `python render.py sea.html out.png`,
-then save as WebP .86 (2560×1440, 247 KB) — and `soft.py` makes `backdrop-dark-soft.webp` from it (blur 8, saturate
+then save as WebP .86 (2560×1440, 218 KB) — and `soft.py` makes `backdrop-dark-soft.webp` from it (blur 8, saturate
 165%, as the live glass would). A page of text tints the picture by .50 (`--glass-page`; .68 read
 as too dark), home's middle shade by .45. Rejected on the way: letters filled with dust (dirty), a small constellation word on the
 arch (looked assembled), glowing clouds in the sea (smeared), a bright core along every stroke (too even).
