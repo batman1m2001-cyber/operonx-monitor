@@ -1919,7 +1919,7 @@ button.pchip:hover { border-color: var(--border-strong); background: var(--surfa
 .rwires { font: 12.5px/1.8 var(--mono); padding: 10px 14px; margin-bottom: 12px;
   background: var(--surface-2); border-radius: var(--r-sm); }
 .rtree .rrow.jobrow { grid-template-columns: none; display: flex; gap: 10px; min-width: 0; }
-.linkbtn { min-height: 26px; padding: 0 8px; border: none; background: none; color: var(--info); font-size: var(--fs-md); }
+.linkbtn { min-height: 26px; padding: 0 8px; border: none; background: none; color: var(--accent-strong); font-size: var(--fs-md); }
 .linkbtn:hover { background: var(--bg-gray97-2); }
 
 /* the side panel with nothing to show says what will appear there */
@@ -6171,7 +6171,7 @@ h2 > .paneabout { margin-left: 6px; }
    Time, id and the two texts stay neutral, and red stays the colour of a failure. */
 /* the name is the text colour on every row, failed or not: the chip beside it carries the colour */
 .runchip[data-env="production"] { color: var(--accent); background: var(--accent-soft); border-color: transparent; }
-.runchip[data-env="staging"] { color: var(--info); background: var(--sel); border-color: transparent; }
+.runchip[data-env="staging"] { color: var(--info); background: var(--signal-soft); border-color: transparent; }
 .runstable td.runtook.slow { color: var(--warn); }
 
 /* ── run details: sounds and numbers ──────────────────────────────────
