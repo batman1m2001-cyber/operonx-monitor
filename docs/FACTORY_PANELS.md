@@ -118,6 +118,21 @@ said 1250; the arch's left foot drops straight to the helix, its right end lies 
 `backdrop-dark.webp` (156 KB); `dim.py` and `soft.py` remade the other three. `sea/backdrop-base.webp` stays the record of
 the second version that `sea.html` drew over.
 
+**The brain (the owner's picture, 2026-12-01).** `backdrop-dark.webp` is now the owner's picture: a brain in a plexus on
+black, the brain right of centre (75.5% across). `docs/img/canvas/brain/make.py source.png out.webp` turns its blue to the
+brand lavender (hue 252°, saturation ×.78, light ×.7), fades the top and bottom edges into black and centres it in
+2560×1440 (195 KB); `dim.py` and `soft.py` remade the other three as before. The source is 1888 px wide, so on a screen
+wider than that it is enlarged; a sharper file would need a source of 2560 or more.
+
+Home is laid out to it from 1100 px up: **two zones of the same width, centred on 25% and 75% of the screen**. Projects
+on the left, the assistant (its heading and one prompt box) on the right under the brain, and the picture is shifted so
+the brain's centre sits on the 75% line. What holds the two together is one bottom line: the project card stretches down
+to it whatever the count (1, 3 or 100 — it scrolls inside), and the prompt box ends on it. The list shows the five most
+recently opened, with `All N projects` under them. Sending a message gives the conversation the whole screen: the home
+page under it is put away (`body.page.ax-focus main.home`) and the stage lies on the dim copy. Below 1100 px the page is
+one column as before, the assistant reduced to its heading and box once there are projects. The team and login pages keep
+the centred picture under the even tint.
+
 ## Backdrop polish (after the owner's look at the live pages)
 
 - **The three spheres are gone.** Under glass they were dim discs nobody could name. `cosmos.html` no longer draws them.
