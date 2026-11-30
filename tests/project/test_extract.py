@@ -434,6 +434,35 @@ entry = "wf:door"
     assert job["record_dir"] == str(manifest.root / "records")
 
 
+def test_a_job_handed_a_built_graph_is_drawn_not_run(tmp_path):
+    # Job(graph=score(item=PARENT, …)) is allowed: calling that instance again would run it
+    src = '''
+from operonx.app import Application
+from operonx.app.jobs import Job
+from operonx.core import END, PARENT, START, graph, op
+
+@op
+def load(item: dict = None):
+    return {"text": item["text"]}
+
+@graph
+def score(item: dict):
+    """Score one call."""
+    START >> load(item=item) >> END
+
+APP = Application("built-demo", jobs=[Job("score_all", graph=score(item=PARENT, name="score"), items="in.jsonl")])
+'''
+    manifest = project(tmp_path, src, '''
+[project]
+name = "built-demo"
+app  = "wf:APP"
+''')
+    ir = extract_project(manifest)
+    (g,) = [g for g in ir["graphs"] if g["name"] == "score"]
+    assert g["entry"].endswith(":score") and g["description"] == "Score one call."
+    assert [n["name"] for n in g["nodes"]] == ["load"]
+
+
 THREE_TO_ONE = """
 from operonx.core import END, PARENT, START, graph, op
 from operonx.core.ops.flow import if_
