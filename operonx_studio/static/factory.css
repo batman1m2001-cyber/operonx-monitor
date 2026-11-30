@@ -81,9 +81,10 @@ body.floatframe:not(.ax-focus).flowrail-off .main > #factory { --fx-left: calc(v
 #factory .lb.bad { border-color: color-mix(in srgb, var(--fx-sig-error) 70%, transparent); }
 #factory .lb.bad span { color: color-mix(in srgb, var(--fx-sig-error) 80%, var(--fx-text)); }
 #factory .lb.picked { border-color: var(--fx-sig-agent); box-shadow: 0 0 0 1px var(--fx-sig-agent), 0 0 18px color-mix(in srgb, var(--fx-sig-agent) 40%, transparent); }
-#factory .fx-hud { position: absolute; left: var(--fx-left); top: var(--fx-top); pointer-events: none; }
+#factory .fx-hud { position: absolute; left: var(--fx-left); top: var(--fx-top); pointer-events: none;
+  max-width: calc(100% - var(--fx-left) - 136px - var(--fx-right, 0px)); }   /* short of the Reset button */
 /* find by name: under the legend */
-#factory .fx-find { display: block; pointer-events: auto; margin-top: 34px; width: 280px; max-width: 60vw; padding: 6px 10px; border-radius: 8px; font: inherit; font-size: 12px;
+#factory .fx-find { display: block; pointer-events: auto; margin-top: 10px; width: 280px; max-width: min(60vw, 100%); padding: 6px 10px; border-radius: 8px; font: inherit; font-size: 12px;
   color: var(--fx-text); background: var(--fx-label); border: 1px solid color-mix(in srgb, var(--fx-titanium) 28%, transparent); }
 #factory .fx-find::placeholder { color: color-mix(in srgb, var(--fx-titanium) 80%, transparent); }
 #factory .fx-find:focus { outline: none; border-color: var(--fx-sig-agent); }
@@ -121,7 +122,7 @@ body.floatframe:not(.ax-focus).flowrail-off .main > #factory { --fx-left: calc(v
 @keyframes fx-flash { from { box-shadow: 0 0 0 2px #C0A6FA, 0 0 22px rgba(192, 166, 250, .5); } to { box-shadow: 0 0 0 2px transparent, 0 0 0 transparent; } }
 #factory .fx-hud h2 { margin: 0; font-size: 15px; font-weight: 600; letter-spacing: .01em; }
 #factory .fx-hud p { margin: 3px 0 0; color: var(--fx-text-2); font-size: 12px; }
-#factory .fx-legend { position: absolute; left: var(--fx-left); top: calc(var(--fx-top) + 46px); display: flex; flex-wrap: wrap; gap: 4px 14px; font-size: 11.5px; color: var(--fx-text-2); pointer-events: none; }
+#factory .fx-legend { margin-top: 8px; display: flex; flex-wrap: wrap; gap: 4px 14px; font-size: 11.5px; color: var(--fx-text-2); pointer-events: none; }
 #factory .fx-legend i { display: inline-block; width: 7px; height: 7px; border-radius: 50%; margin-right: 6px; vertical-align: 0; box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--fx-silver) 45%, transparent); }
 #factory .fx-legend .note { color: color-mix(in srgb, var(--fx-titanium) 70%, transparent); }
 #factory .fx-reset { position: absolute; right: calc(18px + var(--fx-right, 0px)); top: var(--fx-top); background: var(--fx-graphite); color: var(--fx-text); border: 1px solid var(--fx-gunmetal); border-radius: 8px; padding: 6px 12px; font: inherit; cursor: pointer; }
@@ -137,6 +138,7 @@ body.floatframe:not(.ax-focus).flowrail-off .main > #factory { --fx-left: calc(v
   #factory .fx-reset { top: auto; bottom: 76px; }
   #factory .fx-card { left: 10px; right: 10px; top: auto; bottom: 84px; width: auto; max-width: none; max-height: 44%; }
   #factory .fx-hud p { max-width: calc(100vw - var(--fx-left) - 18px); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  #factory .fx-hud { max-width: none; }
 }
 /* its row in the flows rail */
 .flowrail .frrow.frpicture { grid-template-columns: minmax(0, 1fr); border-bottom: 1px solid var(--border); }
@@ -238,8 +240,8 @@ body[data-tab="flow"] #sidebar.playing { --glass-tint: rgba(14, 16, 27, .93); }
 :is(#factory, #fx-inspect) .fx-job .datatable :is(th, td) { padding: 5px 6px; }
 
 /* the listeners (ONE_PICTURE_PLAN O2): a line under the counts, and the Services screen's own view in the card */
-#factory .fx-listeners { margin: 0 0 0 12px; display: inline-flex; gap: 12px; pointer-events: auto; vertical-align: middle; }
-#factory .fx-listeners button { display: inline-flex; align-items: center; gap: 5px; border: 0; background: none; padding: 0; line-height: inherit; font: 500 10.5px var(--mono); color: var(--fx-text-2); cursor: pointer; }
+#factory .fx-listeners { margin: 5px 0 0; display: flex; flex-wrap: wrap; gap: 4px 12px; pointer-events: auto; }   /* its own line: beside the counts it ran past a narrow HUD */
+#factory .fx-listeners button { display: inline-flex; flex-wrap: wrap; align-items: center; justify-content: flex-start; gap: 0 5px; max-width: 100%; text-align: left; white-space: normal; border: 0; background: none; padding: 0; line-height: inherit; font: 500 10.5px var(--mono); color: var(--fx-text-2); cursor: pointer; }
 #factory .fx-listeners button:hover { color: var(--fx-text); text-decoration: underline; }
 #factory .fx-listeners b { font-weight: 600; color: var(--fx-text); }
 #factory .fx-listeners i { width: 6px; height: 6px; border-radius: 50%; background: rgba(160, 156, 190, .55); }
