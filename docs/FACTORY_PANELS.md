@@ -103,6 +103,13 @@ then save as WebP .86 (2560×1440, 218 KB) — and `soft.py` makes `backdrop-dar
 as too dark), home's middle shade by .45. Home shows the full picture; every framed page lies on a quieter copy, `backdrop-dark-dim.webp` (`dim.py`: colour .7, every light above luminance .2 kept at 40%, so the stars and their glow are texture behind the text; its soft copy `backdrop-dark-dim-soft.webp` from `soft.py`). Rejected on the way: letters filled with dust (dirty), a small constellation word on the
 arch (looked assembled), glowing clouds in the sea (smeared), a bright core along every stroke (too even).
 
+**Back to the second version (the owner's, 2026-11-30).** The sea and the word are gone: `backdrop-dark.webp` is the
+cosmos again, byte for byte `docs/img/canvas/sea/backdrop-base.webp` (257 KB). Tried and dropped on the way: a lens-blur
+close-up with only the word sharp, the word moved to the top, the arch drawn lower to clear it; the word kept fighting
+the arch or the home title. `sea.html` stays as the record of the third version and no longer makes the shipped file.
+Home shows the full cosmos; every framed page lies on a quieter copy than before, `backdrop-dark-dim.webp` (`dim.py`
+defaults: colour .6, every light above luminance .16 kept at 30%), and `soft.py` makes both soft copies.
+
 ## Backdrop polish (after the owner's look at the live pages)
 
 - **The three spheres are gone.** Under glass they were dim discs nobody could name. `cosmos.html` no longer draws them.
