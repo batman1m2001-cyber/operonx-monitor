@@ -28,7 +28,7 @@ host.textContent = "";
 const canvas = mk("canvas", "fx-gl"), stage = mk("div", "fx-stage"), silk = mk("div", "fx-silk"), names = mk("div", "fx-names"), doorList = mk("div", "fx-doors"),
   hud = mk("div", "fx-hud"), legend = mk("div", "fx-legend"), resetBtn = mk("button", "fx-reset", "Reset view");
 resetBtn.type = "button"; resetBtn.title = "Fit the whole project  (F)"; canvas.setAttribute("aria-label", "The project as one picture: drag to move, scroll to zoom");
-const titleEl = mk("h2"), countsEl = mk("p"); hud.append(titleEl, countsEl); stage.append(silk, names, doorList); host.append(canvas, stage, hud, legend, resetBtn);
+const titleEl = mk("h2"), countsEl = mk("p"); hud.append(titleEl, countsEl, legend); stage.append(silk, names, doorList); host.append(canvas, stage, hud, resetBtn);   // the legend flows under the counts, however many lines they take
 doorList.hidden = true;
 const g = canvas.getContext("2d"); canvas.style.transformOrigin = "0 0";
 const vw = () => host.clientWidth || 1, vh = () => host.clientHeight || 1;
