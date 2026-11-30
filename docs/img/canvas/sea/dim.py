@@ -6,9 +6,9 @@ import sys
 import numpy as np
 from PIL import Image
 
-SAT = float(sys.argv[3]) if len(sys.argv) > 3 else .7    # 1 keeps the colour, 0 is grey
-KNEE = float(sys.argv[4]) if len(sys.argv) > 4 else .2   # luminance (0..1) where the compression starts
-SLOPE = float(sys.argv[5]) if len(sys.argv) > 5 else .4   # how much of the light above the knee is kept
+SAT = float(sys.argv[3]) if len(sys.argv) > 3 else .6    # 1 keeps the colour, 0 is grey
+KNEE = float(sys.argv[4]) if len(sys.argv) > 4 else .16  # luminance (0..1) where the compression starts
+SLOPE = float(sys.argv[5]) if len(sys.argv) > 5 else .3   # how much of the light above the knee is kept
 
 img = np.asarray(Image.open(sys.argv[1]).convert("RGB"), float) / 255
 lum = img @ np.array([.2126, .7152, .0722])
