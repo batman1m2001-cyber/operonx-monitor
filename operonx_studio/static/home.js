@@ -38,6 +38,8 @@ try {
   const node = document.getElementById("home-boot");
   if (node) { homeBoot = JSON.parse(node.textContent); node.remove(); }
 } catch { homeBoot = null; }
+// with projects on the list the assistant is one line and the list comes up (before the first paint)
+if (homeBoot && homeBoot.projects && homeBoot.projects.length) document.querySelector("main.home").classList.add("has-projects");
 
 const ago = (epoch) => {
   const s = Date.now() / 1000 - epoch;
@@ -82,6 +84,7 @@ async function loadProjects() {
   box.textContent = "";
   if (!projects.length) {
     $("#filterwrap").hidden = true;
+    document.querySelector("main.home").classList.remove("has-projects");
     box.classList.add("empty");
     box.append(emptyState());
     return;
@@ -137,6 +140,15 @@ async function loadProjects() {
     }
     box.append(row);
   }
+  // a long list shows the ones opened last; one row opens the rest
+  if (projects.length > TOP) {
+    const more = el("button", "projmore");
+    more.type = "button";
+    more.onclick = () => { showAll = !showAll; projectView(); };
+    box.append(more);
+  }
+  document.querySelector("main.home").classList.toggle("has-projects", true);
+  projectView();
   paintHealth(boot && boot.health);
   if (boot) paintRecent(boot.sessions);
   document.dispatchEvent(new Event("ox:projects"));
@@ -194,12 +206,22 @@ async function paintHealth(given) {
   }
 }
 
-$("#filter").oninput = () => {
+/* What the list shows: with a filter, every match; without one, the TOP
+ * opened last (the list arrives newest first) until "All N projects". */
+const TOP = 5;
+let showAll = false;
+function projectView() {
   const q = $("#filter").value.trim().toLowerCase();
+  const rows = [...document.querySelectorAll("#projects .projrow")];
   let shown = 0;
-  for (const row of document.querySelectorAll("#projects .projrow")) {
-    row.hidden = !!q && !row.dataset.hay.includes(q);
+  rows.forEach((row, i) => {
+    row.hidden = q ? !row.dataset.hay.includes(q) : !showAll && i >= TOP;
     if (!row.hidden) shown += 1;
+  });
+  const more = $("#projects .projmore");
+  if (more) {
+    more.hidden = !!q;
+    more.textContent = showAll ? `Show the last ${TOP}` : `All ${rows.length} projects`;
   }
   let none = $("#projects .nomatch");
   if (!shown && !none) {
@@ -207,7 +229,8 @@ $("#filter").oninput = () => {
     $("#projects").append(none);
   }
   if (none) none.hidden = shown > 0;
-};
+}
+$("#filter").oninput = projectView;
 
 /* ── folder browser modal, shared by open and new ─────────────────── */
 
