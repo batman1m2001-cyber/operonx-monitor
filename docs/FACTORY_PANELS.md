@@ -100,7 +100,7 @@ arch runs, and the eight accent stars that burst like the helix's nodes stay 150
 `docs/img/canvas/sea/sea.html` over `backdrop-base.webp` (the second version) — `python render.py sea.html out.png`,
 then save as WebP .86 (2560×1440, 218 KB) — and `soft.py` makes `backdrop-dark-soft.webp` from it (blur 8, saturate
 165%, as the live glass would). A page of text tints the picture by .50 (`--glass-page`; .68 read
-as too dark), home's middle shade by .45. Rejected on the way: letters filled with dust (dirty), a small constellation word on the
+as too dark), home's middle shade by .45. Home shows the full picture; every framed page lies on a quieter copy, `backdrop-dark-dim.webp` (`dim.py`: colour .7, every light above luminance .2 kept at 40%, so the stars and their glow are texture behind the text; its soft copy `backdrop-dark-dim-soft.webp` from `soft.py`). Rejected on the way: letters filled with dust (dirty), a small constellation word on the
 arch (looked assembled), glowing clouds in the sea (smeared), a bright core along every stroke (too even).
 
 ## Backdrop polish (after the owner's look at the live pages)
