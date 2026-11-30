@@ -7,7 +7,7 @@
 //  2. the word: star dust in the shape of the letters (Charmonman, no two letters alike), as wide as the picture and faint,
 //     skipped wherever a strand or the arch runs; a few accent stars burst like the nodes of the helix, well away from it
 // Opened with no query it draws the shipped picture (SHIPPED below); the other parameters are the looks that were tried.
-const SHIPPED = "sea=violet&star=lavender&mode=galaxy&hx=262&k=1&haze=1.5&ns=26000&var=1&font=Charmonman-Regular.ttf&gx=1180&gy=730";
+const SHIPPED = "sea=ink&star=lavender&mode=galaxy&hx=262&k=1&haze=1.5&ns=26000&var=1&font=Charmonman-Regular.ttf&gx=1180&gy=730";
 const Q = new URLSearchParams(location.search.length > 1 ? location.search : SHIPPED);
 const SEA = Q.get("sea") || "abyss", STAR = Q.get("star") || "ice", SRC = Q.get("src") || "backdrop-base.webp",
   SOFT = +(Q.get("soft") || 0), INSET = +(Q.get("inset") || 200), CX = +(Q.get("cx") || 1520), SPAN = +(Q.get("span") || 1), K = +(Q.get("k") || .66);
