@@ -110,6 +110,14 @@ the arch or the home title. `sea.html` stays as the record of the third version 
 Home shows the full cosmos; every framed page lies on a quieter copy than before, `backdrop-dark-dim.webp` (`dim.py`
 defaults: colour .6, every light above luminance .16 kept at 30%), and `soft.py` makes both soft copies.
 
+**Only the arch and the helix (the owner's, 2026-11-30).** The ribs, the inner arc, the keel, the orbit ring and the nine
+small stray constellations are gone: they broke the picture up and littered the screen. What is left: the DNA helix with
+its lit points, one arch springing from it and coming back to it, and the four constellations seated on the arch.
+`cosmos.html` now draws exactly that (`ARCH0.cx` 1520 — the shipped picture since #223 was rendered at 1520 while the file
+said 1250; the arch's left foot drops straight to the helix, its right end lies on it). Saved as WebP .86 straight to
+`backdrop-dark.webp` (156 KB); `dim.py` and `soft.py` remade the other three. `sea/backdrop-base.webp` stays the record of
+the second version that `sea.html` drew over.
+
 ## Backdrop polish (after the owner's look at the live pages)
 
 - **The three spheres are gone.** Under glass they were dim discs nobody could name. `cosmos.html` no longer draws them.

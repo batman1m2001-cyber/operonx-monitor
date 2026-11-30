@@ -27,8 +27,7 @@ for (let i = 0; i < 340; i++) { const m = R(), r = m < .9 ? .5 + R() * .6 : m < 
 const orbit = (cx, cy, rx, ry, rot, a, at) => { x.save(); x.translate(cx, cy); x.rotate(rot * Math.PI / 180); x.strokeStyle = `rgba(170,160,255,${a})`; x.lineWidth = 1.1; x.beginPath(); x.ellipse(0, 0, rx, ry, 0, 0, 7); x.stroke(); const px = Math.cos(at) * rx, py = Math.sin(at) * ry; blob(px, py, 26, "200,185,255", .5); dot(px, py, 3, "rgba(245,240,255,.9)"); x.restore(); };
 // the orbital system the constellations belong to: thin, faint, each round something
 const ring = (cx, cy, rx, ry, rot, a) => { x.save(); x.translate(cx, cy); x.rotate(rot * Math.PI / 180); x.strokeStyle = `rgba(170,160,255,${a})`; x.lineWidth = 1; x.beginPath(); x.ellipse(0, 0, rx, ry, 0, 0, 7); x.stroke(); x.restore(); };
-const ARCH0 = {cx: 1250, cy: 1050};
-ring(ARCH0.cx, ARCH0.cy, 1090, 1010, 0, .05);   // the arch's own orbit, a breath outside it
+const ARCH0 = {cx: 1520, cy: 1050};   // 1520 is what shipped from #223 on; the orbit ring around the arch is gone (2026-11-30)
 // 2b. galaxies in the shape of the operonx glyph, scattered through the depth: star dust along the glyph, a bright core at its crossing
 function galaxy(cx, cy, sc, rot, flat, br) { const GP = document.getElementById("g"), GL = GP.getTotalLength(), M = 240, pts = [], ph = R() * 6.283, u = 1 / sc * (.5 + sc * .62) * 1.5; br = Math.min(1, br * 1.3);   // u: one screen-ish pixel in glyph units
   for (let i = 0; i <= M; i++) { const s0 = i / M * GL, p = GP.getPointAtLength(s0), q = GP.getPointAtLength(Math.min(GL, s0 + 1.5)), dx = q.x - p.x, dy = q.y - p.y, d = Math.hypot(dx, dy) || 1; pts.push({x: p.x, y: p.y, nx: -dy / d, ny: dx / d, z: .5 + .5 * Math.sin(i / M * 6.283 * 1.5 + ph)}); }   // z: how near this stretch is
@@ -83,15 +82,14 @@ const main = x, sheet = document.createElement("canvas"); sheet.width = W; sheet
 // the network: nodes off the helix, joined to it by fine filaments and particle streams; no two alike
 const on = (T, f) => T[Math.round(f * (T.length - 1))];
 // THE FIGURE. One arch springs from the backbone, rises over it and comes back down to it; the hubs lie on that arch, evenly
-// spaced; from each hub a rib falls to the backbone; a second, inner arc ties the ribs half way down; a shallow keel hangs
-// below. The constellations sit AT the junctions (their crossing node is the junction), so every line ends in a thing.
+// spaced, four of them with a constellation seated on them (its crossing node is the hub). Nothing else: no ribs, no inner
+// arc, no keel (2026-11-30).
 const ARCH = {cx: ARCH0.cx, cy: 1050, rx: 1010, ry: 930}, hub = (deg) => [ARCH.cx + ARCH.rx * Math.cos(deg * Math.PI / 180), ARCH.cy + ARCH.ry * Math.sin(deg * Math.PI / 180)];
-const HB = [200, 235, 270, 305, 340].map(hub), RIBF = [.14, .30, .47, .63, .78];
+const HB = [200, 235, 270, 305, 340].map(hub), RIBF = [.232, .30, .47, .63, .78];   // [0]: the helix straight under HB[0] at cx 1520
 const seat = (p, sc, rot, flat, br) => [p[0] - 70 * sc * Math.cos(rot * Math.PI / 180), p[1] - 70 * sc * Math.sin(rot * Math.PI / 180), sc, rot, flat, br];   // a constellation whose crossing node is p
 const spine = (f) => { const o = on(near, f); return [o.x, o.y]; }, FT = RIBF.map(spine), MD = HB.map((h, i) => [(h[0] + FT[i][0]) / 2 + (i - 2) * 26 + (i === 0 ? 40 : i === 4 ? -40 : 0), h[1] * .46 + FT[i][1] * .54]), KL = [[690, 1345], [1290, 1395], [1930, 1335]];
-GALS = [seat(HB[1], .70, -14, .66, .8), seat(HB[3], .46, 18, .6, .72), seat(HB[0], .28, -32, .8, .64), seat(HB[4], .26, 24, .6, .62), seat(MD[1], .20, -8, .7, .6), seat(MD[3], .18, 40, .75, .56), seat(KL[0], .28, -20, .5, .58), seat(KL[2], .30, 14, .6, .6),
-  [110, 360, .08, -40, .9, .65], [2470, 650, .09, 15, .7, .7], [140, 1340, .07, 30, .7, .6], [2390, 1300, .10, -12, .6, .7], [1010, 70, .06, 10, .8, .7]];
-const NODES = [[HB[2][0], HB[2][1], 7.5], [MD[0][0], MD[0][1], 3.6], [MD[2][0], MD[2][1], 5], [MD[4][0], MD[4][1], 3.6], [KL[1][0], KL[1][1], 5]];
+GALS = [seat(HB[1], .70, -14, .66, .8), seat(HB[3], .46, 18, .6, .72), seat(HB[0], .28, -32, .8, .64), seat(HB[4], .26, 24, .6, .62)];   // only the four on the arch; the nine small strays went 2026-11-30 (screen litter)
+const NODES = [[HB[2][0], HB[2][1], 7.5], [MD[0][0], MD[0][1], 3.6]];   // the ones on the arch
 // the network, in three levels (the third is the two orbits above):
 //   primary   — a continuous luminous filament with a soft halo and a few particles travelling along it: constellation or hub -> the DNA backbone
 //   secondary — a thinner, dimmer filament between neighbours
@@ -106,11 +104,9 @@ const chain = (pts, tier) => { const P1 = tier === 1, n = pts.length, segs = [];
   if (P1) for (const sg of segs) { const len = Math.hypot(sg[3][0] - sg[0][0], sg[3][1] - sg[0][1]), k = Math.max(2, Math.round(len / 130)), o0 = R();   // information on its way: a few bright grains with a short tail
     for (let i = 0; i < k; i++) { const t = (i + o0) / k; for (let j2 = 0; j2 < 6; j2++) { const q = at(sg, Math.max(0, t - j2 * 5 / len)); dot(q[0], q[1], 1.6 - j2 * .2, `rgba(248,244,255,${.8 - j2 * .13})`); } const q = at(sg, t); blob(q[0], q[1], 12, "190,175,255", .45); } }
   for (const e of [pts[0], pts[n - 1]]) dot(e[0], e[1], P1 ? 2.4 : 1.6, `rgba(250,247,255,${P1 ? .9 : .55})`); };
-// secondary: the inner arc through the ribs' middles, and the keel under the backbone
-chain([MD[0], MD[1], MD[2], MD[3], MD[4]], 2); chain([FT[1], KL[0], KL[1], KL[2], FT[3]], 2); 
-// primary: the arch, backbone to backbone, and three ribs — the middle one runs on through the backbone to the keel
-chain([FT[0], MD[0], HB[0], HB[1], HB[2], HB[3], HB[4], MD[4], FT[4]], 1);
-chain([HB[1], MD[1], FT[1]], 1); chain([HB[2], MD[2], FT[2], KL[1]], 1); chain([HB[3], MD[3], FT[3]], 1);
+// the arch, backbone to backbone — the only line. The ribs, the inner arc and the keel were taken out 2026-11-30 (the owner:
+// they broke the picture up); MD[0] shapes the arch's left foot
+chain([FT[0], MD[0], HB[0], HB[1], HB[2], HB[3], HB[4]], 1);   // HB[4] lies on the helix itself at cx 1520
 x.globalCompositeOperation = "destination-out"; x.lineCap = "round"; x.lineJoin = "round";
 for (const T of [near, far]) for (const k of [0, Math.PI]) { x.filter = "blur(2px)"; x.strokeStyle = "rgba(0,0,0,.96)"; x.lineWidth = 6 + T[T.length >> 1].A * .05; x.beginPath(); T.forEach((o, i) => { const w = o.A * Math.sin(o.ph + k), px = o.x + o.nx * w, py = o.y + o.ny * w; i ? x.lineTo(px, py) : x.moveTo(px, py); }); x.stroke(); }
 for (const [cx, cy, sc, rot, flat] of GALS) { x.save(); x.translate(cx, cy); x.rotate(rot * Math.PI / 180); x.scale(sc, sc * flat); x.translate(-260, -150); x.filter = `blur(${Math.max(1.5, 5 * sc)}px)`; x.strokeStyle = "rgba(0,0,0,.95)"; x.lineWidth = 34; x.stroke(new Path2D(document.getElementById("g").getAttribute("d"))); x.restore();
