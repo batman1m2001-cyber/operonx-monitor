@@ -36,7 +36,7 @@ try:  # tomllib is stdlib from 3.11
 except ModuleNotFoundError:  # pragma: no cover - exercised on 3.10 only
     import tomli as tomllib  # type: ignore[no-redef]
 
-from operonx_studio_toolkit.manifest import GraphSpec, Manifest
+from operonx_studio_toolkit.manifest import GraphSpec, Manifest, _import
 
 # Directories no extraction reads. Kept here, not imported from core's
 # `operonx.lint`: extraction runs in each project's own interpreter, whose
@@ -799,6 +799,13 @@ def build_entry(spec: GraphSpec, root: Path) -> Any:
     from operonx.core import PARENT
 
     target = spec.resolve(root)
+    built = _built_graph(target) if spec.obj is not None else None
+    if built is not None:
+        # Already constructed (a job's `graph=score_call(item=PARENT, …)`):
+        # calling it again would *run* it. It is drawn as it is.
+        if not built._adj:
+            built.build()
+        return built
     bound: Dict[str, Any] = {}
     if spec.bind and spec.obj is not None:
         # Handed over by the application: the values are the objects.
@@ -845,7 +852,7 @@ def extract_graph(
 ) -> Dict[str, Any]:
     """Build one declared graph and serialise it."""
     instance = build_entry(spec, root)
-    module, attr = spec.entry.split(":")
+    module, _, attr = spec.entry.rpartition(":")
     by_graph = anchors.get(module, {})
     # The @graph function name, not the manifest label — the label is ours.
     fn_anchors = by_graph.get(attr, {})
@@ -853,7 +860,10 @@ def extract_graph(
     # What the flow is for: the first paragraph of its @graph function's
     # docstring. A flow nobody described has none, and says so by absence.
     try:
-        doc = (inspect.getdoc(spec.resolve(root)) or "").split("\n\n")[0]
+        source = spec.resolve(root)
+        if _built_graph(source) is not None:  # its @graph function holds the description
+            source = _import(spec.entry, f"graph '{spec.name}' entry", root, spec.src)
+        doc = (inspect.getdoc(source) or "").split("\n\n")[0]
     except Exception:  # noqa: BLE001 — a description is never worth failing the extract for
         doc = ""
     if doc.strip():
@@ -1169,6 +1179,37 @@ def graph_specs(manifest: Manifest) -> List[GraphSpec]:
     return [spec for spec, _ in _specs_with_variants(manifest)]
 
 
+def _built_graph(obj: Any) -> Any:
+    """The GraphOp in *obj* when an application handed over a graph already
+    built (a job may take one, or an Operon around one), else None."""
+    from operonx.core import GraphOp
+
+    if isinstance(obj, GraphOp):
+        return obj
+    inner = getattr(obj, "graph", None) if type(obj).__name__ == "Operon" else None
+    return inner if isinstance(inner, GraphOp) else None
+
+
+def _graph_function_of(name: str, root: Path) -> Optional[str]:
+    """``module:name`` of the project's module-level @graph called *name*,
+    among the modules already imported (the application imported it)."""
+    import sys
+
+    root = Path(root).resolve()
+    found = []
+    for mod in list(sys.modules.values()):
+        path = getattr(mod, "__file__", None)
+        fn = getattr(mod, name, None) if path else None
+        if fn is None or not getattr(fn, "_operonx_graph", False) or getattr(fn, "__module__", None) != mod.__name__:
+            continue
+        try:
+            Path(path).resolve().relative_to(root)
+        except ValueError:
+            continue
+        found.append(f"{mod.__name__}:{name}")
+    return found[0] if len(found) == 1 else None
+
+
 def _specs_with_variants(manifest: Manifest) -> List[Tuple[GraphSpec, List[Tuple[str, GraphSpec]]]]:
     """Each graph to draw, with its variants as ``(name, bound spec)``.
 
@@ -1189,9 +1230,18 @@ def _specs_with_variants(manifest: Manifest) -> List[Tuple[GraphSpec, List[Tuple
     out: List[Tuple[GraphSpec, List[Tuple[str, GraphSpec]]]] = [(g, []) for g in manifest.graphs]
     doors: Dict[str, List[Tuple[str, GraphSpec]]] = {}
     for ref in app.graphs:
+        name, entry, obj = ref.name, ref.entry, ref.graph
+        built = _built_graph(obj)
+        if built is not None:
+            # A graph handed over built is written down as `GraphOp('score_call')`:
+            # it is named after itself, and its source is its @graph function.
+            obj, name = built, built.name or name
+            entry = _graph_function_of(name, manifest.root) or name
+            if name in seen:
+                continue
         bound = GraphSpec(
-            name=ref.name, entry=ref.entry, bind=dict(ref.bind), inputs={},
-            src=manifest.src, obj=ref.graph,
+            name=name, entry=entry, bind=dict(ref.bind), inputs={},
+            src=manifest.src, obj=obj,
         )
         base, bracket, rest = ref.name.partition("[")
         if bracket and rest.endswith("]") and ref.bind:
