@@ -472,6 +472,13 @@
     const decl = acc.declared;
     const total = decl.sections.reduce((n, s) => n + s.actions.length, 0);
     accNote.textContent = `${decl.sections.length} sections · ${total} rights · declared in operonx.toml`;
+    if (decl.url) {   // [studio.access] url: where the web is deployed
+      const open = mk("a", null, `Open ${decl.app || "the web"}`);
+      open.href = decl.url;
+      open.target = "_blank";
+      open.rel = "noopener";
+      accNote.append(" · ", open);
+    }
     accProblems.textContent = "";
     for (const text of decl.problems || []) accProblems.append(mk("div", "accproblem", `operonx.toml: ${text}`));
     accList.textContent = "";
