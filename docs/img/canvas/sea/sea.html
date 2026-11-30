@@ -1,0 +1,131 @@
+<!doctype html><html><head><meta charset="utf-8"><style>html,body{margin:0;background:#000}canvas{display:block}</style></head><body>
+<canvas id="c" width="2560" height="1440"></canvas>
+<script>
+// The night sea under the cosmos, and the word operonx written in stars under the arch's crown.
+// Painted over the cosmos as it was before (backdrop-base.webp), so the figure the owner approved is untouched:
+//  1. the sea: a "screen" layer, a plain gradient — it adds light only where the picture is dark, so the lavender stays pure
+//  2. the word: star dust in the shape of the letters (Charmonman, no two letters alike), as wide as the picture and faint,
+//     skipped wherever a strand or the arch runs; a few accent stars burst like the nodes of the helix, well away from it
+// Opened with no query it draws the shipped picture (SHIPPED below); the other parameters are the looks that were tried.
+const SHIPPED = "sea=violet&star=lavender&mode=galaxy&hx=262&k=1&haze=1.5&ns=26000&var=1&font=Charmonman-Regular.ttf&gx=1180&gy=730";
+const Q = new URLSearchParams(location.search.length > 1 ? location.search : SHIPPED);
+const SEA = Q.get("sea") || "abyss", STAR = Q.get("star") || "ice", SRC = Q.get("src") || "backdrop-base.webp",
+  SOFT = +(Q.get("soft") || 0), INSET = +(Q.get("inset") || 200), CX = +(Q.get("cx") || 1520), SPAN = +(Q.get("span") || 1), K = +(Q.get("k") || .66);
+let seed = 20261130; const R = () => (seed = (seed * 1664525 + 1013904223) >>> 0) / 4294967296;
+const N = () => { let u = 0; for (let i = 0; i < 6; i++) u += R(); return (u - 3) / .707; };
+const W = 2560, H = 1440, c = document.getElementById("c"), x = c.getContext("2d");
+const SEAS = {   // [top, bottom, glow] — glow: a wide soft swell low on the left, where the sea is deepest
+  none: null,
+  teal: [[2, 12, 20], [5, 46, 56], [10, 70, 80]],
+  navy: [[3, 8, 28], [8, 24, 66], [16, 40, 110]],
+  abyss: [[5, 10, 34], [4, 40, 54], [8, 64, 84]],
+  deep: [[2, 6, 20], [5, 30, 60], [0, 0, 0]],
+  cyan: [[2, 8, 20], [4, 38, 56], [0, 0, 0]],
+  violet: [[8, 6, 24], [30, 20, 66], [0, 0, 0]],
+  ink: [[5, 5, 12], [16, 14, 30], [0, 0, 0]],
+  plum: [[12, 5, 20], [42, 16, 52], [0, 0, 0]],
+};
+const STARS = { ice: [196, 238, 255], gold: [255, 224, 168], silver: [236, 238, 255], aqua: [140, 236, 222], lavender: [206, 192, 255] };
+const img = new Image(); img.src = SRC; img.onload = async () => {
+  const FONT = Q.get("font"); if (FONT) { const ff = new FontFace("Word", `url(${FONT})`); await ff.load(); document.fonts.add(ff); }
+  x.drawImage(img, 0, 0, W, H);
+  const s = SEAS[SEA];
+  if (s) {   // 1. the sea, under everything that shines
+    const L = document.createElement("canvas"); L.width = W; L.height = H; const l = L.getContext("2d");
+    const g = l.createLinearGradient(0, 0, 0, H); g.addColorStop(0, `rgb(${s[0]})`); g.addColorStop(.55, `rgb(${s[0].map((v, i) => (v + s[1][i]) / 2 | 0)})`); g.addColorStop(1, `rgb(${s[1]})`);
+    l.fillStyle = g; l.fillRect(0, 0, W, H);
+    l.globalCompositeOperation = "lighter";
+    const swell = (cx, cy, r, a, sy) => { l.save(); l.translate(cx, cy); l.scale(1, sy); const h = l.createRadialGradient(0, 0, 0, 0, 0, r); h.addColorStop(0, `rgba(${s[2]},${a})`); h.addColorStop(1, `rgba(${s[2]},0)`); l.fillStyle = h; l.fillRect(-r, -r, 2 * r, 2 * r); l.restore(); };
+    // the edges fall away into the deep
+    l.globalCompositeOperation = "multiply"; const vg = l.createRadialGradient(W / 2, H * .6, H * .4, W / 2, H * .6, H * 1.1); vg.addColorStop(0, "#fff"); vg.addColorStop(1, "#999"); l.fillStyle = vg; l.fillRect(0, 0, W, H);
+    x.globalCompositeOperation = "screen"; x.globalAlpha = K; x.drawImage(L, 0, 0); x.globalAlpha = 1; x.globalCompositeOperation = "source-over";
+    const im = x.getImageData(0, 0, W, H), d = im.data; for (let i = 0; i < d.length; i += 4) { const n = (R() - .5) * 3; d[i] += n; d[i + 1] += n; d[i + 2] += n; } x.putImageData(im, 0, 0);   // grain: a smooth dark gradient bands without it
+  }
+  const col = STARS[STAR];
+  if (col) {   // 2. the word: single-stroke letters, each stroke a line of clean stars, set on an arc inside the arch
+    const MODE = Q.get("mode") || "beads", HX = +(Q.get("hx") || 96), GAP = +(Q.get("gap") || 15);
+    const A = { cx: CX, cy: 1040, rx: 1028 - INSET, ry: 920 - INSET }, P = Math.PI;
+    // x-height = 1, baseline y = 0, up is negative; L = line, C = arc (cx, cy, r, from, to)
+    const F = {
+      o: [1, [["C", .5, -.5, .5, 0, 2 * P]]],
+      p: [1, [["L", 0, -1, 0, .5], ["C", .5, -.5, .5, P, 3 * P]]],
+      e: [1, [["L", 0, -.5, 1, -.5], ["C", .5, -.5, .5, 0, -1.72 * P]]],
+      r: [.66, [["L", 0, -1, 0, 0], ["C", .5, -.5, .5, P, 1.6 * P]]],
+      n: [.92, [["L", 0, -1, 0, 0], ["C", .46, -.54, .46, P, 2 * P], ["L", .92, -.54, .92, 0]]],
+      x: [.86, [["L", 0, -1, .86, 0], ["L", .86, -1, 0, 0]]],
+    };
+    const word = "operonx", track = .34 * SPAN, total = [...word].reduce((t, ch) => t + F[ch][0], 0) + track * (word.length - 1);
+    const BEND = +(Q.get("bend") || .5), rmean = (A.rx + A.ry) / 2 / BEND, ccy = A.cy - A.ry + rmean; let at = -total / 2 * HX;   // a flatter circle through the same crown
+    const GX = +(Q.get("gx") || 1150), GY = +(Q.get("gy") || 690), TILT = +(Q.get("tilt") || -3) * P / 180;   // galaxy: the word laid flat across the whole sky
+    const pts = [], nodes = [], lines = [];
+    let x0 = W, y0 = H, x1 = 0, y1 = 0; const put = (arr, p) => { arr.push(p); x0 = Math.min(x0, p[0]); y0 = Math.min(y0, p[1]); x1 = Math.max(x1, p[0]); y1 = Math.max(y1, p[1]); };
+    [...word].forEach((ch) => {
+      const [w, segs] = F[ch], mid = at + w * HX / 2, th = -P / 2 + mid / rmean, GAL = MODE === "galaxy", cx = GAL ? GX + mid * Math.cos(TILT) : A.cx + rmean * Math.cos(th), cy = GAL ? GY + mid * Math.sin(TILT) : ccy + rmean * Math.sin(th), rot = GAL ? TILT : th + P / 2;
+      const to = (u, v) => { const lx = (u - w / 2) * HX, ly = (v + .5) * HX; return [cx + lx * Math.cos(rot) - ly * Math.sin(rot), cy + lx * Math.sin(rot) + ly * Math.cos(rot)]; };
+      segs.forEach((g) => {
+        const at_ = g[0] === "L" ? (t) => [g[1] + (g[3] - g[1]) * t, g[2] + (g[4] - g[2]) * t] : (t) => { const a = g[4] + (g[5] - g[4]) * t; return [g[1] + g[3] * Math.cos(a), g[2] + g[3] * Math.sin(a)]; };
+        const len = (g[0] === "L" ? Math.hypot(g[3] - g[1], g[4] - g[2]) : Math.abs(g[5] - g[4]) * g[3]) * HX;
+        const n = Math.max(1, Math.round(len / GAP)), closed = g[0] === "C" && Math.abs(Math.abs(g[5] - g[4]) - 2 * P) < 1e-6;
+        for (let i = 0; i <= n - (closed ? 1 : 0); i++) put(pts, to(...at_(i / n)));
+        // constellation: a few nodes per stroke, joined by hairlines
+        const k = g[0] === "L" ? 1 : Math.max(3, Math.round(Math.abs(g[5] - g[4]) / (P / 3)));
+        const ns = []; for (let i = 0; i <= k - (closed ? 1 : 0); i++) { const q = to(...at_(i / k)); put(nodes, q); ns.push(q); }
+        for (let i = 0; i < ns.length - 1; i++) lines.push([ns[i], ns[i + 1]]); if (closed) lines.push([ns[ns.length - 1], ns[0]]);
+      });
+      at += (w + track) * HX;
+    });
+    window.BOX = [x0 | 0, y0 | 0, x1 | 0, y1 | 0];
+    const S = document.createElement("canvas"); S.width = W; S.height = H; const t = S.getContext("2d"); t.globalCompositeOperation = "lighter";
+    const spike = (px, py, len, a, ang) => { t.save(); t.translate(px, py); t.rotate(ang); for (const sx of [1, -1]) { const g = t.createLinearGradient(0, 0, sx * len, 0); g.addColorStop(0, `rgba(255,255,255,${a})`); g.addColorStop(.25, `rgba(${col},${a * .5})`); g.addColorStop(1, `rgba(${col},0)`); t.strokeStyle = g; t.lineWidth = .9; t.beginPath(); t.moveTo(0, 0); t.lineTo(sx * len, 0); t.stroke(); } t.restore(); };
+    const star = (px, py, r, a, halo) => {
+      if (halo) { const h = t.createRadialGradient(px, py, 0, px, py, halo); h.addColorStop(0, `rgba(${col},${a * .55})`); h.addColorStop(.2, `rgba(${col},${a * .16})`); h.addColorStop(1, `rgba(${col},0)`); t.fillStyle = h; t.fillRect(px - halo, py - halo, 2 * halo, 2 * halo);
+        const L = halo * 1.5; spike(px, py, L, a * .9, 0); spike(px, py, L, a * .9, Math.PI / 2); if (halo > 18) { spike(px, py, L * .45, a * .45, Math.PI / 4); spike(px, py, L * .45, a * .45, -Math.PI / 4); } }
+      const c = t.createRadialGradient(px, py, 0, px, py, r * 2); c.addColorStop(0, `rgba(255,255,255,${a})`); c.addColorStop(.45, `rgba(255,255,255,${a * .85})`); c.addColorStop(.7, `rgba(${col},${a * .5})`); c.addColorStop(1, `rgba(${col},0)`); t.fillStyle = c; t.fillRect(px - r * 3, py - r * 3, r * 6, r * 6);
+    };
+    if (MODE === "galaxy") {   // the word as a milky way: no drawn letters, only where the stars are thicker
+      // a strand is thin and bright: far brighter than its own surroundings. Haze is not, so stars may lie in it
+      const BL = document.createElement("canvas"); BL.width = W; BL.height = H; const bl = BL.getContext("2d"); bl.filter = "blur(36px)"; bl.drawImage(c, 0, 0);
+      const base = x.getImageData(0, 0, W, H).data, soft = bl.getImageData(0, 0, W, H).data, lit = (px, py) => { px |= 0; py |= 0; if (px < 0 || py < 0 || px >= W || py >= H) return true; const i = (py * W + px) * 4; return base[i + 2] - soft[i + 2] > LIT; };
+      const LIT = +(Q.get("lit") || 22), near = (px, py) => lit(px, py) || lit(px + 14, py) || lit(px - 14, py) || lit(px, py + 14) || lit(px, py - 14);   // stay off the strands and the arch
+      const HZ = +(Q.get("haze") || 1), NS = +(Q.get("ns") || 22000), SIG = HX * .075;
+      const HM = document.createElement("canvas"); HM.width = W; HM.height = H; const hm = HM.getContext("2d"); hm.fillStyle = `rgb(${col})`;
+      let SG = SIG;
+      if (FONT) {   // a written hand: the pen's thick and thin strokes become thick and thin star clouds
+        const TW = +(Q.get("tw") || 1950); hm.font = '400px "Word"'; const fs = 400 * TW / hm.measureText(word).width; hm.font = `${fs}px "Word"`; hm.textAlign = "center"; hm.textBaseline = "middle";
+        const VAR = +(Q.get("var") || 0);
+        if (!VAR) { hm.save(); hm.translate(GX, GY); hm.rotate(TILT); hm.fillText(word, 0, 0); hm.restore(); }
+        else {   // no two letters alike: each its own size, lean and height, as stars fall — not as type is set
+          hm.textAlign = "left"; const sc = [...word].map(() => 1 + (R() - .5) * .7 * VAR), adv = [...word].map((ch, i) => hm.measureText(ch).width * sc[i] * (.92 + R() * .22 * VAR));
+          const tot = adv.reduce((a, b) => a + b, 0), fit = TW / tot; let ax = -TW / 2;
+          hm.save(); hm.translate(GX, GY); hm.rotate(TILT);
+          [...word].forEach((ch, i) => { hm.save(); hm.translate(ax, (R() - .5) * fs * .22 * VAR + Math.sin(i * 1.1) * fs * .05); hm.rotate((R() - .5) * .28 * VAR); hm.scale(sc[i] * fit, sc[i] * fit); hm.fillText(ch, 0, 0); hm.restore(); ax += adv[i] * fit; });
+          hm.restore();
+        }
+        const md = hm.getImageData(0, 0, W, H).data; pts.length = 0; for (let py = 0; py < H; py += 2) for (let px = 0; px < W; px += 2) if (md[(py * W + px) * 4 + 3] > 90) pts.push([px, py]);
+        SG = fs * .012; window.BOX = [fs | 0, pts.length];
+      } else pts.forEach((p, i) => { if (near(p[0], p[1])) return; const wob = .55 + .45 * Math.sin(i * .011) * Math.sin(i * .0037 + 1); hm.globalAlpha = Math.max(.15, wob); hm.beginPath(); hm.arc(p[0], p[1], HX * .06, 0, 7); hm.fill(); });
+      const CORE = +(Q.get("core") || 0);   // lit like the strands: a wide bloom, a close glow, and a bright thread down the stroke
+      t.filter = `blur(${HX * .2}px)`; t.globalAlpha = .1 * HZ; t.drawImage(HM, 0, 0); t.filter = `blur(${HX * .08}px)`; t.globalAlpha = .07 * HZ; t.drawImage(HM, 0, 0);
+      if (CORE) { t.filter = "blur(9px)"; t.globalAlpha = .2 * CORE; t.drawImage(HM, 0, 0); t.filter = "blur(2.5px)"; t.globalAlpha = .16 * CORE; t.drawImage(HM, 0, 0); }
+      t.filter = "none"; t.globalAlpha = 1;
+      for (let i = 0; i < NS; i++) { const pi = (R() * pts.length) | 0, p = pts[pi]; if (R() > .6 + .4 * (FONT ? Math.sin(p[0] * .013) * Math.sin(p[1] * .017 + 1) : Math.sin(pi * .011) * Math.sin(pi * .0037 + 1))) continue; const wide = R() < (CORE ? .22 : .35), sg = SG * (wide ? 2.8 : CORE ? .45 : 1), px = p[0] + N() * sg, py = p[1] + N() * sg; if (near(px, py)) continue;
+        const b = R() ** 4; t.fillStyle = `rgba(${b > .5 ? "255,255,255" : col},${Math.min(1, (.1 + b * .75) * (wide ? .6 : 1) * (CORE ? 1.7 : 1))})`; t.beginPath(); t.arc(px, py, .45 + b * (CORE ? 1.3 : .9), 0, 7); t.fill(); }
+      const orb = (px, py, r) => { const o = t.createRadialGradient(px, py, 0, px, py, r); o.addColorStop(0, "rgba(255,255,255,1)"); o.addColorStop(.07, "rgba(255,255,255,.95)"); o.addColorStop(.14, `rgba(${col},.6)`); o.addColorStop(.34, `rgba(${col},.2)`); o.addColorStop(.65, `rgba(${col},.06)`); o.addColorStop(1, `rgba(${col},0)`); t.fillStyle = o; t.fillRect(px - r, py - r, 2 * r, 2 * r);
+        for (const [sx, sy, a] of [[1.7, .035, .5], [.035, 1.1, .32]]) { t.save(); t.translate(px, py); t.scale(sx, sy); const f = t.createRadialGradient(0, 0, 0, 0, 0, r); f.addColorStop(0, `rgba(255,255,255,${a})`); f.addColorStop(1, `rgba(${col},0)`); t.fillStyle = f; t.fillRect(-r, -r, 2 * r, 2 * r); t.restore(); } };
+      const clear = (px, py) => { for (let r = 0; r <= 150; r += 10) for (let q = 0; q < 24; q++) if (lit(px + Math.cos(q * .2618) * r, py + Math.sin(q * .2618) * r)) return false; return true; };   // an accent star keeps well away from the strands: it must not sit among the helix's own nodes
+      let k = 0, guard = 0; const heroes = [], NH = +(Q.get("hero") || 8); while (k < NH && guard++ < 20000) { const p = pts[(R() * pts.length) | 0], px = p[0], py = p[1]; if (!clear(px, py) || heroes.some((h) => Math.hypot(h[0] - px, h[1] - py) < 240)) continue; heroes.push([px, py]); orb(px, py, k < 2 ? 105 : k < 5 ? 64 : 36); k++; }
+    } else if (MODE === "const") {
+      t.strokeStyle = `rgba(${col},.16)`; t.lineWidth = 1.2; lines.forEach(([p, q]) => { t.beginPath(); t.moveTo(...p); t.lineTo(...q); t.stroke(); });
+      nodes.forEach((p) => { const b = R(); star(p[0], p[1], 1.5 + b * 1.5, 1, b > .65 ? 26 : 13); });
+      for (let i = 0; i < 30; i++) { const p = pts[(R() * pts.length) | 0]; star(p[0] + N() * 5, p[1] + N() * 5, .7, .35, 0); }
+    } else {
+      const heroes = [];   // a few stars that really shine, never two close together; the rest stay small and sharp
+      pts.forEach((p) => { const b = R(); if (b > .86 && heroes.every((h) => Math.hypot(h[0] - p[0], h[1] - p[1]) > 70)) { heroes.push(p); return; } star(p[0], p[1], .75 + b * .5, .5 + b * .4, 0); });
+      heroes.forEach((p) => { const b = R(); star(p[0], p[1], 1.7 + b * .8, 1, 20 + b * 16); });
+    }
+    x.globalCompositeOperation = "lighter"; x.drawImage(S, 0, 0); x.globalCompositeOperation = "source-over";
+  }
+  { const im = x.getImageData(0, 0, W, H), d = im.data; for (let i = 0; i < d.length; i += 4) { const n = (R() - .5) * 2.4; d[i] += n; d[i + 1] += n; d[i + 2] += n; } x.putImageData(im, 0, 0); }   // grain last, over the haze too
+  document.title = "done";
+};
+</script></body></html>
