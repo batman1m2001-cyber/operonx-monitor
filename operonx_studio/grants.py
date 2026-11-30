@@ -43,7 +43,7 @@ _NAME = re.compile(r"^[a-z][a-z0-9_-]{0,31}$")
 
 
 def declared(root: Path) -> Optional[Dict[str, Any]]:
-    """The project's ``[studio.access]``: ``{"app", "sections": [{"key",
+    """The project's ``[studio.access]``: ``{"app", "url", "sections": [{"key",
     "label", "actions"}], "roles": {name: [keys]}, "problems": [...]}``;
     None when the project declares none. Whatever is malformed is left out
     and named in ``problems`` — a typo costs one section, not the screen."""
@@ -70,7 +70,12 @@ def declared(root: Path) -> Optional[Dict[str, Any]]:
         if len(good) != len(actions):
             problems.append(f"section {key}: an action is a lowercase name, each once")
         sections.append({"key": str(key), "label": str(body.get("label") or key)[:40], "actions": good})
-    out = {"app": str(table.get("app") or "")[:60], "sections": sections, "roles": {}, "problems": problems}
+    url = str(table.get("url") or "").strip()   # where the web is deployed: the studio links to it
+    if url and not re.match(r"^https?://[^\s\"'<>]+$", url):
+        problems.append("url: needs an http:// or https:// address")
+        url = ""
+    out = {"app": str(table.get("app") or "")[:60], "url": url[:300], "sections": sections, "roles": {},
+           "problems": problems}
     known = set(all_keys(out))
     roles = table.get("roles")
     for name, keys in (roles.items() if isinstance(roles, dict) else []):

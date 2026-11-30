@@ -58,6 +58,16 @@ def test_a_malformed_section_costs_that_section_only(tmp_path):
     assert grants.all_keys(decl) == ["calls.read"] and len(decl["problems"]) == 2
 
 
+def test_the_web_says_where_it_is_deployed(tmp_path):
+    # the studio links to the web; the web runs apart from the product (one instance)
+    assert grants.declared(_project(tmp_path))["url"] == ""
+    head = '[studio.access]\napp = "Shop console"\nurl = "%s"\n[studio.access.sections]\ncalls = {actions = ["read"]}\n'
+    assert grants.declared(_project(tmp_path, head % "https://console.shop.example", "a"))["url"] == \
+        "https://console.shop.example"
+    bad = grants.declared(_project(tmp_path, head % "javascript:alert(1)", "b"))
+    assert bad["url"] == "" and bad["problems"] == ["url: needs an http:// or https:// address"]
+
+
 def test_who_holds_what(tmp_path):
     decl = grants.declared(_project(tmp_path))
     lan = {"role": "app", "disabled": False}
