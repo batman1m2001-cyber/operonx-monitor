@@ -2197,6 +2197,14 @@ function agentCard(card, it) {
   const model = a.model || [];
   const mline = el("span", "mono", model.join(" → ") || "?");
   mline.title = model.length > 1 ? `falls back to ${model.slice(1).join(", ")}` : "";
+  // how the model carries tool calls (operonx tool_calling); said only when it is not the API's own
+  const wire = [...new Set(Object.values(a.tool_calling || {}).filter(Boolean))];
+  if (tools.length && wire.some(w => w !== "api")) {
+    mline.textContent += ` · tools via ${wire.join("/")}`;
+    mline.title = [mline.title, wire.includes("schema")
+      ? "tool calls go inside a json_schema reply: this endpoint has no tool calling"
+      : `tool_calling: ${wire.join(", ")}`].filter(Boolean).join("; ");
+  }
   row("var(--k-llm)", "brain", "Model", mline);
 
   const shut = agentToolsShut.has(it.key);
