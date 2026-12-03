@@ -6293,3 +6293,60 @@ h2 > .paneabout { margin-left: 6px; }
 .onfield input { min-width: 0; width: 100%; }
 @media (max-width: 760px) { .onfield { grid-template-columns: minmax(0, 1fr); gap: 4px; } }
 .onbuild:not(:first-child) { margin-top: 14px; }
+/* zones: crumbs and find always in the same place; one level of circles at a time */
+.onzbar { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; min-width: 0; }
+.onzcrumbs { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; flex: 1 1 260px; min-width: 0; font-size: var(--fs-md); }
+.onzcrumbs .here { font-weight: 600; overflow-wrap: anywhere; }
+.onzsep { color: var(--muted); }
+.onzfind { position: relative; flex: 0 1 280px; min-width: 0; }
+.onzfind input { width: 100%; min-width: 0; }
+.onzhits { position: absolute; z-index: 20; top: calc(100% + 4px); right: 0; width: min(380px, calc(100vw - 32px)); max-height: 360px; overflow: auto;
+  background: var(--surface); border: 1px solid var(--border); border-radius: var(--r-sm); box-shadow: var(--og-drop); padding: 4px; }
+.onzrow { display: flex; justify-content: space-between; gap: 12px; width: 100%; padding: 5px 8px; border: 0; background: none;
+  border-radius: 6px; text-align: left; color: var(--text); cursor: pointer; font-size: var(--fs-md); }
+.onzrow:hover, .onzrow:focus-visible { background: var(--accent-soft); }
+.onzrow > * { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.onzrow > .evsub { flex: none; max-width: 55%; }
+.onzmore { padding: 4px 8px; }
+.onzones { cursor: grab; touch-action: none; user-select: none; }
+.onzones.drag { cursor: grabbing; }
+.onzbg { fill: transparent; }
+.onzc { stroke: var(--border-strong); stroke-width: 1; }
+.onzc.d1 { fill: color-mix(in srgb, var(--accent) 7%, var(--card)); }
+.onzc.d2 { fill: color-mix(in srgb, var(--accent) 12%, var(--card)); }
+.onzc.d3 { fill: color-mix(in srgb, var(--accent) 17%, var(--card)); }
+.onzc.here, .onzc.inner { pointer-events: none; stroke-opacity: .45; }
+.onzc.kid { cursor: pointer; }
+.onzc.kid:hover { stroke: var(--accent); stroke-width: 1.6; }
+.onzmini { fill: var(--border-strong); opacity: .5; pointer-events: none; }
+.onzagg { stroke: var(--border-strong); stroke-linecap: round; opacity: .6; }
+.onzagg.hot { stroke: var(--accent); opacity: 1; }
+.onzagg.dim { opacity: .15; }
+.onzones .dim { opacity: .35; }
+.onzrim, .onzout { cursor: pointer; outline: none; }
+.onzrim rect, .onzcount rect, .onzout rect { fill: var(--surface); stroke: var(--border-strong); }
+.onzrim text, .onzout text { font-size: 11.5px; text-anchor: middle; fill: var(--text); }
+.onzrim tspan { fill: var(--muted); }
+.onzrim:hover rect, .onzrim:focus-visible rect { stroke: var(--accent); }
+.onzcount { display: none; pointer-events: none; }
+.onzcount.show { display: inline; }
+.onzcount text { font-size: 10.5px; text-anchor: middle; fill: var(--text-2); }
+.onsvg.zoned .onnode text { font-size: 11.5px; font-weight: 500; }
+.onzout rect { stroke: var(--accent); stroke-dasharray: 4 3; }
+.onzout:hover rect { fill: var(--accent-soft); }
+.onzfar { stroke: var(--accent); stroke-width: 1.2; stroke-dasharray: 4 3; }
+.onzmoretext { font-size: 11px; fill: var(--muted); }
+.onzpath { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px; }
+.onzelse { color: var(--accent-strong); }
+.onzowner { margin-left: auto; }
+.onrow.onzlink { flex-wrap: wrap; row-gap: 0; }
+.onzlink > .linkbtn { white-space: nowrap; overflow-wrap: normal; max-width: 100%; overflow: hidden; text-overflow: ellipsis; }
+.onzlink > .evsub { margin-left: auto; }
+.onzaway summary { list-style: none; cursor: pointer; }
+.onzaway summary .onname { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; overflow-wrap: normal; }
+.onzaway summary .evsub { white-space: nowrap; flex: none; }
+.onzaway summary::-webkit-details-marker { display: none; }
+.onzaway summary .onname::before { content: "▸ "; color: var(--muted); }
+.onzaway[open] summary .onname::before { content: "▾ "; }
+.onzaway > .onrows, .onzaway > .onzopen { margin-left: 16px; }
+.onzaway > .onzopen { margin-bottom: 6px; }
