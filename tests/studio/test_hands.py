@@ -92,7 +92,7 @@ def test_initialize_and_list_tools():
     assert init["protocolVersion"] == mcp.PROTOCOL and "tools" in init["capabilities"]
     tools = {t["name"]: t for t in _rpc(s, "tools/list")["result"]["tools"]}
     assert set(tools) == {"list_runs", "open_run", "op_values", "monitor", "compare_runs",
-                          "select_op", "point", "steps", "run_job", "rerun_op", "play", "run_eval", "set_llm_price",
+                          "select_op", "point", "steps", "ontology_check", "open_ontology", "run_job", "rerun_op", "play", "run_eval", "set_llm_price",
                           "prompt_draft", "turn_to_case"}
     # tools that run the project's code, or write to it, are not read tools
     assert not {"mcp__studio__rerun_op", "mcp__studio__play", "mcp__studio__run_job",
@@ -134,6 +134,37 @@ def test_select_op_only_points():
     _rpc(s, "tools/call", {"name": "select_op", "arguments": {"op": "stt"}})
     assert s.shown == [{"kind": "select_op", "args": {"op": "stt"}}]
     assert [c[0] for c in s.calls] == ["/ui/action"]
+
+
+def test_the_ontology_tools_check_the_served_file_and_open_its_tab():
+    spec = {"file": "shop.yaml", "ok": True, "objects": {"Order": {}, "Customer": {}}, "links": {"customer": {}},
+            "actions": {}, "problems": []}
+    s = FakeStudio({"/ontology": {"services": [{"name": "onto", "ontology": True}]},
+                    "/onto/onto/spec": spec, "/onto/onto/check": {"problems": []}})
+    text = _rpc(s, "tools/call", {"name": "ontology_check", "arguments": {}})["result"]["content"][0]["text"]
+    assert text == "shop.yaml loads: 2 object type(s), 1 link(s), 0 action(s); the data holds to it (0 problems)"
+    assert s.shown == [{"kind": "open_ontology", "args": {"view": "check", "service": "onto"}}]
+    s.answers["/onto/onto/check"] = {"problems": [{"where": "links.customer", "message": "1 row(s) dangle", "line": 9}]}
+    text = _rpc(s, "tools/call", {"name": "ontology_check", "arguments": {}})["result"]["content"][0]["text"]
+    assert text.endswith("1 problem(s) against the data\n- links.customer: 1 row(s) dangle (line 9)")
+    # a file that does not load: its problems, and the data is not asked
+    s.answers["/onto/onto/spec"] = {"file": "shop.yaml", "ok": False,
+                                    "problems": [{"where": "objects.Order.key", "message": "no property 'idd'", "line": 4}]}
+    del s.answers["/onto/onto/check"]
+    text = _rpc(s, "tools/call", {"name": "ontology_check", "arguments": {}})["result"]["content"][0]["text"]
+    assert text == "shop.yaml does not load: 1 problem(s)\n- objects.Order.key: no property 'idd' (line 4)"
+    # the tab: a view and an object type that exist
+    s.answers["/onto/onto/spec"], s.shown = spec, []
+    got = _rpc(s, "tools/call", {"name": "open_ontology", "arguments": {"object": "Order"}})
+    assert "map: Order" in got["result"]["content"][0]["text"]
+    assert s.shown == [{"kind": "open_ontology", "args": {"view": "map", "object": "Order", "service": "onto"}}]
+    for bad, says in (({"view": "edit"}, "not a view"), ({"object": "Ordr"}, "no object type 'Ordr'")):
+        assert says in _rpc(s, "tools/call", {"name": "open_ontology", "arguments": bad})["result"]["content"][0]["text"]
+    assert len(s.shown) == 1
+    # no service serves one: how to check it anyway
+    s.answers["/ontology"] = {"services": []}
+    got = _rpc(s, "tools/call", {"name": "ontology_check", "arguments": {}})["result"]
+    assert "python -m operonx_ontology check" in got["content"][0]["text"]
 
 
 def test_point_queues_the_gesture_and_refuses_what_is_not_a_target():

@@ -34,6 +34,8 @@ The guide (read the page before the work it covers; each is short):
   steps that acts starts with `steps`; read the page first.
 - `{guide}/page.md`: `ox-graph` and `ox-chart` blocks, callouts, how
   shell calls show. Before you draw or chart anything.
+- `{guide}/ontology.md`: build or extend the project's ontology from
+  documents and data. Before you touch an ontology file.
 
 A long conversation is saved to the project and started fresh: decisions
 go to `docs/brd/knowledge.md`, and you start from a handoff.
