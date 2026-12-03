@@ -45,6 +45,8 @@ READ_POSTS: Dict[Tuple[str, str], str] = {
         "counts what a retention policy would delete; writes nothing",
     ("POST", f"{P}/play/warm"):
         "starts the project's playground bridge ahead of use, as GET play/doors already does; runs no op",
+    ("POST", f"{P}/onto/{{service}}/query"):
+        "an ontology query only reads rows the project already serves: no model call, no write",
 }
 
 ACCESS: Dict[Tuple[str, str], str] = {
@@ -158,6 +160,8 @@ ACCESS: Dict[Tuple[str, str], str] = {
     ("GET", f"{P}/assistant/suggest"): "read",
     ("GET", f"{P}/knowledge"): "read",
     ("GET", f"{P}/kb/{{service}}/{{path:path}}"): "read",      # a knowledge base's lists, pages, chunks
+    ("GET", f"{P}/ontology"): "read",
+    ("GET", f"{P}/onto/{{service}}/{{path:path}}"): "read",    # an ontology's spec, check and action record
 
     # ── one project: changing it ──
     ("POST", f"{P}/edit"): "edit",

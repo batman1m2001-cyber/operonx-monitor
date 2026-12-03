@@ -2,8 +2,7 @@
  *
  * A knowledge base built with operonx-kb serves an admin app (operonx-kb/1)
  * as one of the project's asgi services; the studio finds it by asking
- * (knowledge.py) and reads it through its own proxy. The tab appears once a
- * service has answered. Three pages, each one or two requests:
+ * (knowledge.py) and reads it through its own proxy. Three pages, each one or two requests:
  *
  *   - a collection's documents: counts, the spec in a line, a filterable table;
  *   - a document: its pages with the boxes the parser drew — elements coloured
@@ -22,7 +21,6 @@
 
 const KnowledgeView = (() => {
   const box = $("#knowledge");
-  const tabBtn = document.querySelector('.tabs button[data-tab="knowledge"]');
   const K = `knowledge:${PID}`;
   const v = Object.assign({service: "", collection: "", view: "docs", q: "", status: "", dpage: 1,
                            doc: "", version: "", page: 1, chunk: "", layer: "both", from: ""}, recall(K, {}));
@@ -31,7 +29,6 @@ const KnowledgeView = (() => {
   let lastAsk = null;      // the playground's last result: kept while a citation is open
   let form = null;         // the playground's fields, kept across pages
   let lit = null;          // the citation the viewer lights {version, page, span, regions, marker}
-  let seeker = null;
 
   const save = () => store(K, v);
   const go = (patch) => { Object.assign(v, patch); save(); show(); };
@@ -49,14 +46,9 @@ const KnowledgeView = (() => {
 
   /* ── which knowledge bases there are ──────────────────────────────── */
 
-  // asked on load, and again every 30 s until one answers: the tab appears
-  // when a knowledge-base service has said what it is
   async function discover() {
     try { services = (await api(`/api/p/${PID}/knowledge`)).services || []; }
     catch { services = []; }
-    if (tabBtn) tabBtn.hidden = !services.length;
-    clearTimeout(seeker);
-    if (!services.length) seeker = setTimeout(discover, 30000);
     return services;
   }
 
@@ -799,9 +791,6 @@ const KnowledgeView = (() => {
     return f;
   }
 
-  // which knowledge bases there are only decides whether a tab shows: asked after the page's own requests
-  if (document.readyState === "complete") setTimeout(discover, 600);
-  else window.addEventListener("load", () => setTimeout(discover, 600), {once: true});
   registerPane("knowledge", {el: box, show});
   return {show, discover};
 })();

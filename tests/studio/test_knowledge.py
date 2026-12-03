@@ -24,7 +24,7 @@ from fastapi.responses import JSONResponse, Response
 from fastapi.testclient import TestClient
 
 from operonx_studio.app import build_studio_app
-from operonx_studio.knowledge import KB_API
+from operonx_studio.knowledge import KB_API, ONTOLOGY_API
 from operonx_studio.registry import Recents
 from operonx_studio.services import probe_port
 
@@ -220,7 +220,7 @@ def test_the_proxy_reaches_only_a_running_declared_knowledge_base(client, projec
         res = client.get(f"/api/p/{pid}/kb/admin/health")
         assert res.status_code == 404 and "not a knowledge base" in res.json()["error"]
         res = client.get(f"/api/p/{pid}/kb/kb_admin/collections/a b")
-        assert res.status_code == 400 and "not a knowledge-base path" in res.json()["error"]
+        assert res.status_code == 400 and "not a path of a knowledge base" in res.json()["error"]
         assert client.get(f"/api/p/{pid}/kb/kb_admin/versions/..%2F..%2Fetc").status_code == 400
 
 
@@ -239,3 +239,42 @@ def test_a_viewer_reads_a_knowledge_base_and_an_editor_queries_it(team, project)
         team.use(editor["token"])
         res = c.post(f"/api/p/{pid}/kb/kb_admin/collections/handbook/query", json={"query": "q"})
         assert res.status_code == 200 and res.json()["asked"] == {"query": "q"}
+
+
+def fake_ontology() -> FastAPI:
+    app = FastAPI()
+
+    @app.get("/.well-known/operonx-ontology")
+    def well_known():
+        return {"api": ONTOLOGY_API, "name": "shop", "file": "shop.yaml", "ok": True}
+
+    @app.get("/spec")
+    def spec():
+        return {"name": "shop", "objects": {"Order": {"key": "id"}}}
+
+    @app.post("/query")
+    async def query(request: Request):
+        return {"asked": await request.json(), "rows": [[2]]}
+
+    @app.post("/act")
+    def act():
+        return {"done": True}
+
+    return app
+
+
+def test_an_ontology_is_found_the_same_way_and_only_read(team, project):
+    root, kb_port, _ = project
+    c = team.client
+    pid = c.post("/api/open", json={"path": str(root)}).json()["id"]
+    team.use(team.person("vee", "viewer")["token"])
+    assert c.get(f"/api/p/{pid}/ontology").json() == {"api": ONTOLOGY_API, "services": []}
+    with Served(mounted(fake_ontology(), "/kb"), kb_port):
+        (svc,) = c.get(f"/api/p/{pid}/ontology").json()["services"]
+        assert svc["ontology"] and svc["ontology_name"] == "shop" and svc["file"] == "shop.yaml" and svc["ok"]
+        assert c.get(f"/api/p/{pid}/knowledge").json()["services"] == []      # it is not a knowledge base
+        assert c.get(f"/api/p/{pid}/onto/kb_admin/spec").json()["objects"] == {"Order": {"key": "id"}}
+        q = {"object": "Order", "select": ["count()"]}
+        assert c.post(f"/api/p/{pid}/onto/kb_admin/query", json=q).json() == {"asked": q, "rows": [[2]]}
+        assert c.post(f"/api/p/{pid}/onto/kb_admin/act", json={}).status_code in (404, 405)   # no way to act
+        assert c.get(f"/api/p/{pid}/kb/kb_admin/collections").status_code == 404

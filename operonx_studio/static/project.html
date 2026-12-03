@@ -35,12 +35,13 @@
       <button data-tab="prompts" data-in="flow" role="tab">Prompts</button>
       <button data-tab="services" data-in="flow" role="tab" data-folded title="Folded into the picture: the listeners are on its first line, the services in the list beside it">Services</button>
       <button data-tab="jobs" data-in="flow" role="tab" data-folded title="Folded into the picture: click a job on it, or in the list beside it">Jobs</button>
-      <button data-tab="knowledge" data-in="flow" role="tab" hidden>Knowledge</button>
       <button data-tab="traces" data-in="runs" role="tab">Runs</button>
       <button data-tab="review" data-in="runs" role="tab">Review</button>
       <button data-tab="evals" data-in="runs" role="tab">Evals</button>
       <button data-tab="monitor" data-in="monitor" role="tab">Monitor</button>
       <button data-tab="alerts" data-in="monitor" role="tab">Alerts</button>
+      <button data-tab="knowledge" data-in="data" role="tab" title="The project's knowledge bases: collections, documents, a place to ask them">Knowledge</button>
+      <button data-tab="ontology" data-in="data" role="tab" title="The project's ontology: its object types, links and actions, read against the data">Ontology</button>
       <button data-tab="resources" data-in="settings" role="tab">Resources</button>
       <button data-tab="settings" data-in="settings" role="tab">Storage</button>
       <button data-tab="projectsettings" data-in="settings" role="tab">Project</button>
@@ -64,6 +65,7 @@
         <button data-tab="flow" data-hub="flow" class="active" role="tab" title="Flow — the flows, prompts, services, jobs"><i data-icon="graph"></i><span>Flow</span></button>
         <button data-tab="traces" data-hub="runs" role="tab" title="Runs — every run, reviewing them, evals"><i data-icon="list"></i><span>Runs</span></button>
         <button data-tab="monitor" data-hub="monitor" role="tab" title="Monitor — health over time, and alerts"><i data-icon="chart"></i><span>Monitor</span></button>
+        <button data-tab="knowledge" data-hub="data" role="tab" title="Data — what the project knows: knowledge bases and the ontology"><i data-icon="database"></i><span>Data</span></button>
         <button data-tab="resources" data-hub="settings" role="tab" title="Settings — resources, run storage, the project"><i data-icon="settings"></i><span>Settings</span></button>
       </nav>
       <button id="rail-slim" class="railtoggle" type="button" title="Collapse the menu" aria-label="Collapse the menu"><i data-icon="collapse"></i><span>Collapse</span></button>
@@ -94,6 +96,7 @@
     <div id="resources" hidden></div>
     <div id="evals" class="pane" hidden></div>
     <div id="knowledge" class="pane" hidden></div>
+    <div id="ontology" class="pane" hidden></div>
     <div id="services" class="pane" hidden></div>
     <div id="review" class="pane" hidden></div>
     <div id="prompts" class="pane" hidden></div>
@@ -185,6 +188,7 @@
 <script src="/static/evals.js"></script>
 <script src="/static/kbview.js"></script>
 <script src="/static/knowledge.js"></script>
+<script src="/static/ontology.js"></script>
 <script src="/static/services.js"></script>
 <script src="/static/review.js"></script>
 <script src="/static/promptgraph.js"></script>
