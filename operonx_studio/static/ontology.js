@@ -156,24 +156,67 @@ const OntologyView = (() => {
     if (v.object) detail(side, spec, v.object);
   }
 
-  // the types on an ellipse, a link as a line between two of them: small
-  // enough to read at a glance, and nothing moves (no layout to wait for)
+  // Many types: linked ones pull together, every one pushes the others away,
+  // and no two boxes may overlap. Worked out once per drawing, from the same
+  // start every time, so the map does not move and looks the same on a reload.
+  function spread(names, links, at, wide, W, H, BH) {
+    const P = names.map((n) => at[n].slice()), ix = Object.fromEntries(names.map((n, i) => [n, i]));
+    const L = links.map((l) => [ix[l.from], ix[l.to]]).filter(([a, b]) => a !== undefined && b !== undefined && a !== b);
+    for (let step = 0; step < 300; step++) {
+      const heat = 1 - step / 300, F = P.map(([x, y]) => [(W / 2 - x) * 0.004, (H / 2 - y) * 0.008]);
+      for (let i = 0; i < P.length; i++) for (let j = i + 1; j < P.length; j++) {
+        const dx = P[i][0] - P[j][0], dy = P[i][1] - P[j][1], d2 = Math.max(dx * dx + dy * dy, 60), k = 14000 / d2;
+        F[i][0] += dx * k / Math.sqrt(d2); F[i][1] += dy * k / Math.sqrt(d2);
+        F[j][0] -= dx * k / Math.sqrt(d2); F[j][1] -= dy * k / Math.sqrt(d2);
+      }
+      for (const [a, b] of L) {
+        const dx = P[b][0] - P[a][0], dy = P[b][1] - P[a][1], d = Math.hypot(dx, dy) || 1, k = (d - 190) * 0.02 / d;
+        F[a][0] += dx * k; F[a][1] += dy * k; F[b][0] -= dx * k; F[b][1] -= dy * k;
+      }
+      P.forEach((p, i) => { p[0] += F[i][0] * 6 * heat; p[1] += F[i][1] * 6 * heat; });
+      for (let i = 0; i < P.length; i++) for (let j = i + 1; j < P.length; j++) {   // two boxes never overlap
+        const ox = (wide[names[i]] + wide[names[j]]) / 2 + 10 - Math.abs(P[i][0] - P[j][0]);
+        const oy = BH + 12 - Math.abs(P[i][1] - P[j][1]);
+        if (ox <= 0 || oy <= 0) continue;
+        const k = ox < oy ? 0 : 1, half = (k ? oy : ox) / 2, s = P[i][k] < P[j][k] || (P[i][k] === P[j][k] && i < j) ? -1 : 1;
+        P[i][k] += s * half; P[j][k] -= s * half;
+      }
+      P.forEach((p, i) => {
+        p[0] = Math.max(wide[names[i]] / 2 + 6, Math.min(W - wide[names[i]] / 2 - 6, p[0]));
+        p[1] = Math.max(BH / 2 + 8, Math.min(H - BH / 2 - 8, p[1]));
+      });
+    }
+    names.forEach((n, i) => { at[n] = P[i]; });
+  }
+
+  // A few types sit on an ellipse. Many are spread by their links, in
+  // smaller boxes, and choosing one dims everything it is not linked to.
   function drawMap(spec, names) {
-    const W = 720, BW = 132, BH = 38, n = names.length;
-    const H = Math.max(260, Math.min(520, 150 + n * 34));
-    const at = {};
+    const n = names.length, dense = n > 10;
+    const W = 720, BH = dense ? 26 : 38;
+    const H = dense ? Math.min(680, 300 + n * 11) : Math.max(260, Math.min(520, 150 + n * 34));
+    const at = {}, wide = {};
     names.forEach((name, i) => {
       const a = -Math.PI / 2 + (2 * Math.PI * i) / n;
-      at[name] = n === 1 ? [W / 2, H / 2] : [W / 2 + (W / 2 - BW / 2 - 12) * Math.cos(a), H / 2 + (H / 2 - BH / 2 - 14) * Math.sin(a)];
+      wide[name] = dense ? Math.min(132, name.length * 6.6 + 20) : 132;
+      at[name] = n === 1 ? [W / 2, H / 2] : [W / 2 + (W / 2 - 78) * Math.cos(a), H / 2 + (H / 2 - BH / 2 - 14) * Math.sin(a)];
     });
+    if (dense) spread(names, Object.values(spec.links), at, wide, W, H, BH);
     // where the line from a box's centre toward (x, y) leaves the box
-    const edge = ([cx, cy], [x, y]) => {
+    const edge = (from, to) => {
+      const [cx, cy] = at[from], [x, y] = at[to];
       const dx = x - cx, dy = y - cy;
       if (!dx && !dy) return [cx, cy];
-      const t = Math.min(dx ? (BW / 2 + 3) / Math.abs(dx) : Infinity, dy ? (BH / 2 + 3) / Math.abs(dy) : Infinity);
+      const t = Math.min(dx ? (wide[from] / 2 + 3) / Math.abs(dx) : Infinity, dy ? (BH / 2 + 3) / Math.abs(dy) : Infinity);
       return [cx + dx * t, cy + dy * t];
     };
-    const root = svg("svg", {viewBox: `0 0 ${W} ${H}`, class: "onsvg", role: "img", "aria-label": "Object types and their links"});
+    const near = new Set([v.object]);
+    for (const l of Object.values(spec.links)) {
+      if (l.from === v.object) near.add(l.to);
+      if (l.to === v.object) near.add(l.from);
+    }
+    const focus = dense && names.includes(v.object);
+    const root = svg("svg", {viewBox: `0 0 ${W} ${H}`, class: `onsvg${dense ? " dense" : ""}${focus ? " focus" : ""}`, role: "img", "aria-label": "Object types and their links"});
     const defs = svg("defs");
     const mark = svg("marker", {id: "onarrow", viewBox: "0 0 10 10", refX: 9, refY: 5, markerWidth: 7, markerHeight: 7, orient: "auto"});
     mark.append(svg("path", {d: "M0 1 L10 5 L0 9z", class: "onarrowhead"}));
@@ -193,19 +236,21 @@ const OntologyView = (() => {
       const nth = pairs[pair] = (pairs[pair] || 0) + 1;
       const on = link.from === v.object || link.to === v.object;
       const g = svg("g", {class: `onlink${on ? " on" : ""}`}), tag = g.cloneNode();
-      let mid;
+      let mid, room = Infinity;
       if (link.from === link.to) {       // a type linked to itself: a loop above the box
         const [x, y] = a;
         g.append(svg("path", {d: `M${x - 24} ${y - BH / 2} C${x - 40} ${y - BH - 26}, ${x + 40} ${y - BH - 26}, ${x + 24} ${y - BH / 2 - 3}`, "marker-end": "url(#onarrow)"}));
         mid = [x, y - BH - 12];
       } else {
-        const [x1, y1] = edge(a, b), [x2, y2] = edge(b, a);
+        const [x1, y1] = edge(link.from, link.to), [x2, y2] = edge(link.to, link.from);
         g.append(svg("line", {x1, y1, x2, y2, "marker-end": "url(#onarrow)"}));
         mid = [(x1 + x2) / 2, (y1 + y2) / 2 + (nth - 1) * 15];
+        room = Math.hypot(x2 - x1, y2 - y1);
       }
       lines.append(g);
-      if (crowded && !on) continue;
       const text = name + (link.many ? " *" : ""), half = text.length * 3.2 + 6;
+      // no room on the edge for the name: the type's details list it
+      if (crowded && (!on || (dense && room < half * 2 + 16))) continue;
       cut.append(svg("rect", {x: mid[0] - half, y: mid[1] - 8, width: half * 2, height: 16, rx: 4, fill: "#000"}));
       const label = svg("text", {x: mid[0], y: mid[1] + 4, "text-anchor": "middle"}, text);
       label.append(svg("title", null, `${link.from}.${name} → ${link.to}${link.many ? " (many)" : ""}${link.inverse ? `, back as ${link.to}.${link.inverse}` : ""}`));
@@ -214,8 +259,8 @@ const OntologyView = (() => {
     }
     for (const name of names) {
       const [x, y] = at[name];
-      const g = svg("g", {class: `onnode${name === v.object ? " on" : ""}`, tabindex: 0, role: "button", "aria-label": name});
-      g.append(svg("rect", {x: x - BW / 2, y: y - BH / 2, width: BW, height: BH, rx: 8}),
+      const g = svg("g", {class: `onnode${name === v.object ? " on" : near.has(name) ? " near" : ""}`, tabindex: 0, role: "button", "aria-label": name});
+      g.append(svg("rect", {x: x - wide[name] / 2, y: y - BH / 2, width: wide[name], height: BH, rx: dense ? 6 : 8}),
         svg("text", {x, y: y + 4, "text-anchor": "middle"}, name.length > 17 ? name.slice(0, 16) + "…" : name));
       g.onclick = () => go({object: name});
       g.onkeydown = (e) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); go({object: name}); } };
