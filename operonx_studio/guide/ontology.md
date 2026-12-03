@@ -25,10 +25,16 @@ Post them with `steps`, then:
    `python -m operonx_ontology draft <db> -o <file.yaml>`. It guesses keys,
    enums and links and says so in comments. With an existing file, extend
    it; never start over.
-3. **Write objects, then links, then rules.** Name things as the documents
-   do, not as the columns do. Every object type and action gets a
-   `description` from the documents. A rule the documents state becomes an
-   action's `rule` with its `message`; never invent one.
+3. **Model what the documents talk about, not the tables.** The draft is
+   the list of columns, not the file. An object type is a thing the
+   documents name; a table they never name (roles, amounts, lookups) is
+   folded into the object it serves with an `sql` binding, or left out. A
+   measure the documents define (a total, a ratio) is a property computed
+   in that `sql`. A link is named by meaning (`holder`), not
+   `orders_customers`. Keep it small: a file of every table answers worse.
+   Then write objects, links, rules, in that order. Every object type and
+   action gets a `description` from the documents. A rule the documents
+   state becomes an action's `rule` with its `message`; never invent one.
 4. **Check after every edit**: `ontology_check`. Fix what it lists, check
    again, until it says 0 problems. No running service? Use
    `python -m operonx_ontology check <file.yaml> <db>`.

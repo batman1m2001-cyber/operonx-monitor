@@ -177,16 +177,22 @@ const OntologyView = (() => {
     const defs = svg("defs");
     const mark = svg("marker", {id: "onarrow", viewBox: "0 0 10 10", refX: 9, refY: 5, markerWidth: 7, markerHeight: 7, orient: "auto"});
     mark.append(svg("path", {d: "M0 1 L10 5 L0 9z", class: "onarrowhead"}));
-    defs.append(mark);
-    root.append(defs);
+    // every line is cut where a label sits, so no line crosses a name
+    const cut = svg("mask", {id: "oncut", maskUnits: "userSpaceOnUse", x: 0, y: 0, width: W, height: H});
+    cut.append(svg("rect", {x: 0, y: 0, width: W, height: H, fill: "#fff"}));
+    defs.append(mark, cut);
+    const lines = svg("g", {mask: "url(#oncut)"}), labels = svg("g");
+    root.append(defs, lines, labels);
     const pairs = {};
+    // a crowded map names only the links of the selected type
+    const crowded = Object.keys(spec.links).length > 14;
     for (const [name, link] of Object.entries(spec.links)) {
       const a = at[link.from], b = at[link.to];
       if (!a || !b) continue;
       const pair = [link.from, link.to].sort().join("|");
       const nth = pairs[pair] = (pairs[pair] || 0) + 1;
       const on = link.from === v.object || link.to === v.object;
-      const g = svg("g", {class: `onlink${on ? " on" : ""}`});
+      const g = svg("g", {class: `onlink${on ? " on" : ""}`}), tag = g.cloneNode();
       let mid;
       if (link.from === link.to) {       // a type linked to itself: a loop above the box
         const [x, y] = a;
@@ -195,12 +201,16 @@ const OntologyView = (() => {
       } else {
         const [x1, y1] = edge(a, b), [x2, y2] = edge(b, a);
         g.append(svg("line", {x1, y1, x2, y2, "marker-end": "url(#onarrow)"}));
-        mid = [(x1 + x2) / 2, (y1 + y2) / 2 + (nth - 1) * 13];
+        mid = [(x1 + x2) / 2, (y1 + y2) / 2 + (nth - 1) * 15];
       }
-      const label = svg("text", {x: mid[0], y: mid[1] - 3, "text-anchor": "middle"}, name + (link.many ? " *" : ""));
+      lines.append(g);
+      if (crowded && !on) continue;
+      const text = name + (link.many ? " *" : ""), half = text.length * 3.2 + 6;
+      cut.append(svg("rect", {x: mid[0] - half, y: mid[1] - 8, width: half * 2, height: 16, rx: 4, fill: "#000"}));
+      const label = svg("text", {x: mid[0], y: mid[1] + 4, "text-anchor": "middle"}, text);
       label.append(svg("title", null, `${link.from}.${name} → ${link.to}${link.many ? " (many)" : ""}${link.inverse ? `, back as ${link.to}.${link.inverse}` : ""}`));
-      g.append(label);
-      root.append(g);
+      tag.append(label);
+      labels.append(tag);
     }
     for (const name of names) {
       const [x, y] = at[name];
