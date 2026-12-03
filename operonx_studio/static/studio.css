@@ -6249,6 +6249,12 @@ h2 > .paneabout { margin-left: 6px; }
 .onlink.on line, .onlink.on path { stroke: var(--accent); }
 .onlink.on text { fill: var(--accent-strong); }
 .onarrowhead { fill: var(--border-strong); stroke: none; }
+/* many types: smaller boxes, quieter lines; a chosen type dims what it is not linked to */
+.onsvg.dense .onnode text { font-size: 11.5px; }
+.onsvg.dense .onlink line, .onsvg.dense .onlink path { stroke-width: 1; opacity: .55; }
+.onsvg.dense .onlink.on line, .onsvg.dense .onlink.on path { stroke-width: 1.6; opacity: 1; }
+.onsvg.focus .onlink:not(.on) { opacity: .75; }
+.onsvg.focus .onnode:not(.on):not(.near):not(:hover):not(:focus-visible) { opacity: .5; }
 .onnode { cursor: pointer; outline: none; }
 .onnode rect { fill: var(--surface); stroke: var(--border-strong); stroke-width: 1.2; }
 .onnode text { font-size: 13px; font-weight: 600; fill: var(--text); pointer-events: none; }
