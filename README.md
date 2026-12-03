@@ -74,10 +74,17 @@ on import reports the error instead of taking the studio down.
 
 A project that serves a knowledge base built with
 [operonx-kb](https://github.com/batman1m2001-cyber/operonx-kb) — its admin
-app, `operonx_kb.admin.kb_admin_app`, as an `asgi` service — gets a
-**Knowledge** tab: its collections and documents, each page with the boxes
+app, `operonx_kb.admin.kb_admin_app`, as an `asgi` service — fills the
+**Knowledge** tab of the **Data** hub: its collections and documents, each page with the boxes
 the parser drew, the chunk inspector, and an Ask page whose answers' `[n]`
 open the cited page with the cited boxes lit. The studio finds it by asking
 the running service (`/.well-known/operonx-kb`) and reads it over HTTP; it
 never imports operonx-kb.
+
+The hub's other tab, **Ontology**, is found the same way
+(`/.well-known/operonx-ontology`, served by
+`operonx_ontology.admin.ontology_admin_app`): the map of object types and
+links, a query box that shows the SQL it ran, what `check` finds in the
+data, and the record of actions. It only reads; the assistant edits the
+file.
 

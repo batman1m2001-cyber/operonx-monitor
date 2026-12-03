@@ -6235,3 +6235,46 @@ h2 > .paneabout { margin-left: 6px; }
 .iopiece-f { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
 .iopiece .vwave { display: none; }
 .iopiece .vmedia audio { height: 32px; }
+
+/* ── ontology (Data hub): the map, a type's detail, query, check, record ── */
+.onmain { display: flex; flex-direction: column; gap: 12px; min-width: 0; }
+.ongrid { display: grid; grid-template-columns: minmax(0, 1fr) 340px; gap: 16px; align-items: start; }
+@media (max-width: 1100px) { .ongrid { grid-template-columns: minmax(0, 1fr); } }
+.onmap, .ondetail, .onwrap { background: var(--card); border: 1px solid var(--border-soft); border-radius: var(--r-md);
+  box-shadow: inset 0 1px 0 var(--og-rim), var(--og-drop); min-width: 0; }
+.onmap { padding: 8px; }
+.onsvg { display: block; width: 100%; height: auto; }
+.onlink line, .onlink path { stroke: var(--border-strong); stroke-width: 1.4; fill: none; }
+.onlink text { font-size: 11px; fill: var(--text-3); paint-order: stroke; stroke: var(--card); stroke-width: 4px; }
+.onlink.on line, .onlink.on path { stroke: var(--accent); }
+.onlink.on text { fill: var(--accent-strong); }
+.onarrowhead { fill: var(--border-strong); stroke: none; }
+.onnode { cursor: pointer; outline: none; }
+.onnode rect { fill: var(--surface); stroke: var(--border-strong); stroke-width: 1.2; }
+.onnode text { font-size: 13px; font-weight: 600; fill: var(--text); pointer-events: none; }
+.onnode:hover rect, .onnode:focus-visible rect { stroke: var(--accent); }
+.onnode.on rect { fill: var(--accent-soft); stroke: var(--accent); stroke-width: 1.8; }
+.onnode.on text { fill: var(--accent-strong); }
+.ondetail { padding: 14px 16px; display: flex; flex-direction: column; gap: 8px; }
+.ondetail .onhead { display: flex; align-items: center; gap: 8px; }
+.ondetail h3 { margin: 0; font-size: var(--fs-lg); overflow-wrap: anywhere; }
+.ondetail .stitle { margin: 8px 0 0; }
+.ondesc { color: var(--text-2); font-size: var(--fs-md); }
+.onrows { display: flex; flex-direction: column; }
+.onrow { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; min-height: 26px; }
+.onrows > .onrow + .onrow { border-top: 1px solid var(--border-soft); }
+.onrow > * { min-width: 0; overflow-wrap: anywhere; }
+.onrow > .evsub { text-align: right; }
+.onname { font-size: var(--fs-md); }
+.onname.key { font-weight: 700; }
+.onact { display: flex; flex-direction: column; gap: 4px; padding: 8px 10px; border-radius: var(--r-sm); background: var(--well); }
+.onrule { display: flex; flex-direction: column; font-size: var(--fs-sm); padding-left: 8px; border-left: 2px solid var(--border-strong); }
+.onrule > * { overflow-wrap: anywhere; }
+.onquery { width: 100%; min-height: 150px; resize: vertical; font-size: var(--fs-md); }
+.onout { display: flex; flex-direction: column; gap: 8px; min-width: 0; }
+.onsql { margin: 0; padding: 10px 12px; border-radius: var(--r-sm); background: var(--well); font-size: var(--fs-sm);
+  white-space: pre-wrap; overflow-wrap: anywhere; max-height: 180px; overflow: auto; }
+.onwrap { overflow-x: auto; }
+.ontable td, .ontable th { padding: 6px 12px; white-space: nowrap; max-width: 420px; overflow: hidden; text-overflow: ellipsis; }
+.onproblems td:last-child, .onrecord td:last-child { white-space: normal; overflow-wrap: anywhere; min-width: 240px; }
+.onok { color: var(--ok); font-weight: 600; }
