@@ -921,6 +921,10 @@ async function performUi(kind, args) {
     switchTab(args.tab);
   } else if (kind === "open_eval") {
     switchTab("evals", {name: args.name, run: args.run, exp: args.exp});
+  } else if (kind === "open_ontology") {
+    const opts = {view: args.view || "map", object: args.object || ""};
+    if (args.service) opts.service = args.service;
+    switchTab("ontology", opts);
   } else if (kind === "open_prompt") {
     PromptsView.open({prompt: args.name});
   } else if (kind === "point") {

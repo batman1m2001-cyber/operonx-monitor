@@ -185,6 +185,58 @@ def t_point(s: Studio, a: Dict[str, Any]) -> str:
     return f"pointed at {target} on the owner's screen"
 
 
+_ONTO_VIEWS = ("map", "query", "check", "record")
+_NO_ONTOLOGY = ("no service of this project serves an ontology. Check the file from a shell instead: "
+                "`python -m operonx_ontology check <file.yaml> <database>`. To show it in the Ontology tab, "
+                "the project declares an asgi service whose app is "
+                "`operonx_ontology.admin.ontology_admin_app(file, sources)` and the owner starts it in Services.")
+
+
+def _ontology(s: Studio, a: Dict[str, Any]) -> Dict[str, Any]:
+    """The ontology service a call is about (``service``, or the first one that answers), with its spec."""
+    found = [x for x in s.call("/ontology").get("services") or [] if x.get("ontology")]
+    name = str(a.get("service") or "").strip()
+    svc = next((x for x in found if x.get("name") == name), None) if name else next(iter(found), None)
+    if svc is None:
+        names = ", ".join(str(x.get("name")) for x in found)
+        raise RuntimeError(f"no ontology service {name!r}; there is: {names}" if found and name else _NO_ONTOLOGY)
+    return {"service": svc["name"], "spec": s.call(f"/onto/{svc['name']}/spec")}
+
+
+def _problems(rows: List[Dict[str, Any]]) -> str:
+    return "\n".join(f"- {p.get('where')}: {p.get('message')}" + (f" (line {p['line']})" if p.get("line") else "")
+                     for p in rows)
+
+
+def t_ontology_check(s: Studio, a: Dict[str, Any]) -> str:
+    """The ontology file as its service reads it now: what stops it loading, or what its data does not hold to."""
+    got = _ontology(s, a)
+    spec, name = got["spec"], got["service"]
+    s.show("open_ontology", view="check", service=name)
+    if not spec.get("ok"):
+        rows = spec.get("problems") or []
+        return f"{spec.get('file')} does not load: {len(rows)} problem(s)\n{_problems(rows)}"
+    rows = s.call(f"/onto/{name}/check").get("problems") or []
+    head = (f"{spec.get('file')} loads: {len(spec.get('objects') or {})} object type(s), "
+            f"{len(spec.get('links') or {})} link(s), {len(spec.get('actions') or {})} action(s)")
+    if not rows:
+        return f"{head}; the data holds to it (0 problems)"
+    return f"{head}; {len(rows)} problem(s) against the data\n{_problems(rows)}"
+
+
+def t_open_ontology(s: Studio, a: Dict[str, Any]) -> str:
+    """Open the Ontology tab on the owner's screen: the map, or one object type, the query box, the check, the record."""
+    view = str(a.get("view") or "map").strip().lower()
+    if view not in _ONTO_VIEWS:
+        return f"not a view: {view!r}. One of {', '.join(_ONTO_VIEWS)}"
+    got = _ontology(s, a)
+    spec, obj = got["spec"], str(a.get("object") or "").strip()
+    if obj and obj not in (spec.get("objects") or {}):
+        return f"no object type {obj!r}; there is: {', '.join(spec.get('objects') or {}) or 'none (the file does not load)'}"
+    s.show("open_ontology", view=view, object=obj, service=got["service"])
+    return f"opened the Ontology tab ({view}{': ' + obj if obj else ''}) on the owner's screen"
+
+
 STEP_STATES = ("pending", "active", "done", "failed", "skipped", "waiting", "blocked")
 SUB_STATES = ("pending", "active", "done", "failed", "skipped", "blocked")
 
@@ -458,6 +510,19 @@ TOOLS: Dict[str, Dict[str, Any]] = {
                              "Once per answer at most; never as decoration. It only shows where: the answer "
                              "still says everything in words.",
               "schema": _schema({"target": _S, "words": _S}, ["target"])},
+    "ontology_check": {"fn": t_ontology_check,
+                       "description": "Check the project's ontology file as its running service reads it now (it "
+                                      "reloads the file when you save it): what stops it loading, each with its "
+                                      "line, or what the data does not hold to (a missing column, a repeated key, "
+                                      "a value outside an enum, a link to a row that is not there). Shows the "
+                                      "Check view on the owner's screen. Run it after every edit of the file. "
+                                      "service: only when the project serves several.",
+                       "schema": _schema({"service": _S})},
+    "open_ontology": {"fn": t_open_ontology,
+                      "description": "Open the Ontology tab on the owner's screen: view map|query|check|record, and "
+                                     "object (an object type's name) to select it on the map. Use it to show what "
+                                     "you just wrote.",
+                      "schema": _schema({"view": _S, "object": _S, "service": _S})},
     "steps": {"fn": t_steps,
               "description": "Your plan, shown to the owner as a progress card. Post the WHOLE list each time: first "
                              "the whole plan with the first step active, then once whenever a step starts, ends, "

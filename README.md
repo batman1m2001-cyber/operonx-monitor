@@ -86,5 +86,9 @@ The hub's other tab, **Ontology**, is found the same way
 `operonx_ontology.admin.ontology_admin_app`): the map of object types and
 links, a query box that shows the SQL it ran, what `check` finds in the
 data, and the record of actions. It only reads; the assistant edits the
-file.
+file. **Build from documents** hands it the task: name the documents (and
+the data), and it drafts from the database, writes the file, checks it
+(`ontology_check`) and ends with what it could not decide.
+
+![Build from documents](docs/data_hub/build_1280.png)
 

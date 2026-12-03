@@ -10,7 +10,8 @@
  *   - Check: what the file says that the data does not hold to;
  *   - Record: every action call, run or refused, newest first.
  *
- * Nothing here writes: the file is the project's, and the assistant edits it.
+ * Nothing here writes: the file is the project's, and the assistant edits it
+ * ("Build from documents" hands it the task).
  */
 
 "use strict";
@@ -21,6 +22,7 @@ const OntologyView = (() => {
   const VIEWS = [["map", "Map"], ["query", "Query"], ["check", "Check"], ["record", "Record"]];
   const v = Object.assign({service: "", view: "map", object: "", query: ""}, recall(K, {}));
   let token = 0;
+  let building = false;
 
   const save = () => store(K, v);
   const go = (patch) => { Object.assign(v, patch); save(); show(); };
@@ -34,8 +36,6 @@ const OntologyView = (() => {
     return n;
   };
 
-  const ASK = {label: "Draft one from my data",
-    prompt: "Draft an ontology for this project's data with operonx-ontology (read its guide first; `python -m operonx_ontology draft` gives a starting file), go through the names with me, then serve it with `ontology_admin_app` as an asgi service so it shows under Data → Ontology."};
   const BY_HAND = 'from operonx.app import Service, asgi\nfrom operonx_ontology.admin import ontology_admin_app\n\nService("ontology", asgi("/ontology", port=8022),\n        app=ontology_admin_app("shop.yaml", {"default": "shop.db"}))';
 
   async function show(opts) {
@@ -47,7 +47,7 @@ const OntologyView = (() => {
   }
 
   async function render(mine, opts) {
-    if (opts && (opts.view || opts.object)) Object.assign(v, opts);
+    if (opts && (opts.view || opts.object || opts.service)) Object.assign(v, opts);
     const services = (await api(`/api/p/${PID}/ontology`)).services || [];
     if (mine !== token) return;
     const head = el("div", "panehead kbhead");
@@ -55,7 +55,7 @@ const OntologyView = (() => {
     if (!services.length) {
       box.replaceChildren(head, paneNote("No ontology here",
         "An ontology names what the business talks about, how it connects and what may be done, bound to the data you have. Once a service serves one, its map, queries, checks and action record show here.",
-        BY_HAND, {ask: ASK}));
+        BY_HAND), buildForm(null));
       return;
     }
     if (!services.find(s => s.name === v.service)) v.service = (services.find(s => s.ontology && s.running) || services[0]).name;
@@ -89,9 +89,12 @@ const OntologyView = (() => {
       b.onclick = () => go({view: key});
       modes.append(b);
     }
-    head.append(el("div", "spacer"), modes, refresh);
+    const build = Icons.button("spark", undefined, building ? "on" : "", "Build from documents: the assistant extends this file");
+    build.onclick = () => { building = !building; show(); };
+    head.append(el("div", "spacer"), modes, build, refresh);
     const main = el("div", "onmain");
     box.replaceChildren(head, main);
+    if (building) main.append(buildForm(spec));
     if (!spec.ok) {
       main.append(el("div", "errbox", `${spec.file} does not load: the last good file is gone until these are fixed`),
         problemTable(spec.problems, true));
@@ -101,6 +104,42 @@ const OntologyView = (() => {
     if (v.view === "check") return checkView(main, mine);
     if (v.view === "record") return recordView(main, mine);
     mapView(main, spec);
+  }
+
+  /* ── build ────────────────────────────────────────────────────────── */
+
+  // the one way in to an edit: the owner names the documents and the data,
+  // the assistant reads them, writes the file and checks it (its guide page
+  // ontology.md); what it writes shows here as it lands
+  function buildForm(spec) {
+    const card = el("form", "onbuild");
+    const field = (label, hint) => {
+      const row = el("label", "onfield");
+      const input = el("input");
+      input.type = "text"; input.placeholder = hint; input.spellcheck = false;
+      row.append(el("span", null, label), input);
+      card.append(row);
+      return input;
+    };
+    card.append(el("h3", null, spec ? `Extend ${spec.file} from documents` : "Build one from documents"));
+    const docs = field("Documents", "docs/policy.pdf, docs/data_dictionary.xlsx");
+    const data = field("Data", spec ? "as bound in the file" : "shop.db — or leave empty: the assistant finds it");
+    const go = Icons.button("spark", "Build with the assistant", "primary");
+    go.type = "submit";
+    card.append(go, el("span", "evsub", "It writes the file, runs the check and ends with what it could not decide."));
+    card.onsubmit = (ev) => {
+      ev.preventDefault();
+      if (!window.oxAsk) return;
+      const lines = [spec
+        ? `Extend this project's ontology \`${spec.file}\` (service \`${v.service}\`) from documents; do not start over. Your guide page \`ontology.md\` has the steps.`
+        : "Build this project's ontology from documents. Your guide page `ontology.md` has the steps."];
+      lines.push(`Documents: ${docs.value.trim() || "none given: work from the data, and ask me for the rules"}`);
+      if (data.value.trim()) lines.push(`Data: ${data.value.trim()}`);
+      building = false;
+      window.oxAsk(lines.join("\n"));
+      if (spec) show();
+    };
+    return card;
   }
 
   /* ── map ──────────────────────────────────────────────────────────── */

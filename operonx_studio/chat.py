@@ -81,7 +81,8 @@ def knowledge() -> str:
 #: The studio's own tools (operonx_studio.mcp) a read-only agent may use.
 STUDIO_READ_TOOLS = ["mcp__studio__list_runs", "mcp__studio__open_run", "mcp__studio__op_values",
                      "mcp__studio__monitor", "mcp__studio__compare_runs", "mcp__studio__select_op",
-                     "mcp__studio__point", "mcp__studio__steps"]
+                     "mcp__studio__point", "mcp__studio__steps",
+                     "mcp__studio__ontology_check", "mcp__studio__open_ontology"]
 
 
 #: The assistant explains and drafts; a change to the product's code is Claude Code's, from the prompt the

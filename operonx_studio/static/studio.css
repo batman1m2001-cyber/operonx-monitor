@@ -6278,3 +6278,12 @@ h2 > .paneabout { margin-left: 6px; }
 .ontable td, .ontable th { padding: 6px 12px; white-space: nowrap; max-width: 420px; overflow: hidden; text-overflow: ellipsis; }
 .onproblems td:last-child, .onrecord td:last-child { white-space: normal; overflow-wrap: anywhere; min-width: 240px; }
 .onok { color: var(--ok); font-weight: 600; }
+.onbuild { background: var(--card); border: 1px solid var(--border-soft); border-radius: var(--r-md);
+  box-shadow: inset 0 1px 0 var(--og-rim), var(--og-drop); padding: 16px 18px; margin-bottom: 14px; max-width: 620px;
+  display: flex; flex-direction: column; gap: 10px; align-items: flex-start; }
+.onbuild h3 { margin: 0; font-size: 14px; }
+.onfield { display: grid; grid-template-columns: 96px minmax(0, 1fr); gap: 10px; align-items: center; width: 100%; }
+.onfield span { color: var(--muted); font-size: 12px; }
+.onfield input { min-width: 0; width: 100%; }
+@media (max-width: 760px) { .onfield { grid-template-columns: minmax(0, 1fr); gap: 4px; } }
+.onbuild:not(:first-child) { margin-top: 14px; }
