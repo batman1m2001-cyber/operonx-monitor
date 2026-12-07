@@ -1,7 +1,8 @@
 # operonx studio as a desktop app
 
-Status: plan, approved in outline by the owner on 2026-12-07. Nothing in it is built
-except the prototype scaffold named in Phase 0, which has not been run.
+Status: plan, approved in outline by the owner on 2026-12-07. Phase 0 is done on
+Windows (step 4, Ubuntu, is still open) and its budgets are approved (section 6).
+Phase 1 is in progress.
 
 This file is written for whoever executes the plan (a person or an agent) without
 having seen the discussion behind it. Read sections 1 to 5 before doing anything;
@@ -142,6 +143,25 @@ app window (system webview)  ──HTTP on 127.0.0.1──►  backend (Rust)
 Numbers are set in Phase 0 from measurements, then approved by the owner; from then
 on a change that exceeds them fails.
 
+**Approved on 2026-12-07** from the Windows measurements in
+[operonx-studio-desk `docs/phase0/REPORT.md`](https://github.com/batman1m2001-cyber/operonx-studio-desk/blob/main/docs/phase0/REPORT.md)
+(memory is USS, the memory only that process uses). Ubuntu's numbers are added after
+its run. Release 1.0 (Phase 6) ships only when every line is met.
+
+| | budget | Phase 0 (Python server) |
+|---|---|---|
+| backend at rest | ≤ 20 MB | 68 MB |
+| app process | ≤ 10 MB | 4 MB |
+| webview, start screen | ≤ 200 MB | 173 MB |
+| webview, one project open (qc-snatcher) | ≤ 400 MB | 648 MB (after two projects) |
+| opening another project adds at most | 50 MB | ~250 MB |
+| project processes when nothing runs | 0 | 2 per project opened |
+| launch → start screen | ≤ 1.5 s (≤ 2.5 s after a reboot) | 5.3 s |
+| open project → Picture, cached | ≤ 1.0 s | 0.4–1.0 s |
+| open project → Picture, not cached | the project's own Python time + 0.5 s | not separated |
+| pan/zoom, largest Picture and Flow | p95 frame ≤ 17 ms, ≤ 1 % over 33 ms | Picture met; Flow 2–7 % over |
+| close → no process left | ≤ 1 s, 0 left | 0.3–0.4 s, 0 left |
+
 - **Memory**: measured at rest with no project, with mr-finance open, and with
   qc-snatcher open (57 flows), split into app process, webview, backend, and project
   processes. Idle project processes are stopped (the Play bridge after a quiet
@@ -167,7 +187,10 @@ scaffold (Tauri 2, `src-tauri/src/main.rs`): one window that starts `operonx-stu
 on a free local port with sign-in off (or joins the studio already running for the
 state directory), shows it, and stops the server and its children on exit. A release
 build of it finished without errors (3.3 MB, before the package was renamed from
-`operonx-studio-desktop` to `operonx-studio-desk`), but **it has never been run**.
+`operonx-studio-desktop` to `operonx-studio-desk`). Steps 1–3 and 5 were done on
+Windows on 2026-12-07: see `docs/phase0/REPORT.md` in operonx-studio-desk. Step 4 is
+open: Playwright cannot attach to WebKitGTK, so the Ubuntu run needs a measuring mode
+in the app (record frame times, drive the pan, write the numbers to a file).
 
 Until the frontend moves into operonx-studio-desk (Phase 4), the app uses it from an
 operonx-studio checkout: today through the installed `operonx-studio` command. Keep it
