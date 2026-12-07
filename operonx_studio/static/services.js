@@ -63,7 +63,7 @@ const ServicesView = (() => {
     for (const l of got.listeners) {
       const card = el("div", "svccard" + (l.running ? " up" : ""));
       const top = el("div", "svctop");
-      const stateText = l.starting ? "starting…" : l.running ? "running" : l.exit_code != null ? `exited (${l.exit_code})` : "stopped";
+      const stateText = l.studio ? "the studio's own port" : l.starting ? "starting…" : l.running ? "running" : l.exit_code != null ? `exited (${l.exit_code})` : "stopped";
       top.append(el("span", "status " + (l.running ? "s-ok" : l.exit_code ? "s-bad" : "s-idle"), stateText),
                  el("b", "mono svckey", l.key));
       if (l.running && l.health) {
@@ -71,7 +71,9 @@ const ServicesView = (() => {
                       `GET ${l.health.path || "/health"} ${l.health.status} · ${l.health.ms} ms`));
       }
       const acts = el("span", "svcacts");
-      if (l.managed || (!l.running && !l.starting)) {
+      if (l.studio && !l.managed) {
+        acts.append(el("span", "note", "start the studio with another --port to run it here"));
+      } else if (l.managed || (!l.running && !l.starting)) {
         const btn = el("button", (l.managed ? "" : "primary") + " needs-edit", l.managed ? "Stop" : "Start");
         btn.type = "button";
         btn.onclick = async () => {

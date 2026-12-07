@@ -6,7 +6,10 @@ cannot share a port. The studio starts one the way a developer would, in
 the project's own interpreter, detached, its output in a log under
 ``.operonx/services``; it stops what it started (the whole process group:
 workers included); and it tells what is up by asking the port itself, so
-a listener started from a terminal shows as running too.
+a listener started from a terminal shows as running too. The one port
+that answers without being the project is the studio's own: a listener
+declared there is never running, and cannot be started while the studio
+holds it.
 """
 
 from __future__ import annotations
@@ -20,7 +23,7 @@ from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Any, Dict, List, Optional, Tuple
 
-__all__ = ["Listener", "ServiceProcs", "listeners_of", "probe_port"]
+__all__ = ["Listener", "ServiceProcs", "listeners_of", "probe_port", "studio_port"]
 
 
 def probe_port(host: str, port: int, timeout: float = 0.25) -> bool:
@@ -31,6 +34,19 @@ def probe_port(host: str, port: int, timeout: float = 0.25) -> bool:
             return True
     except OSError:
         return False
+
+
+def studio_port() -> Optional[int]:
+    """The port this process serves the studio on: the run file it
+    announced names this process (launch.py). ``None`` anywhere else (a
+    test's app, a studio not started by the CLI)."""
+    from .launch import running_info
+
+    info = running_info(wait=0)
+    try:
+        return int(info["port"]) if info and int(info.get("pid") or 0) == os.getpid() else None
+    except (TypeError, ValueError):
+        return None
 
 
 @dataclass
@@ -78,12 +94,14 @@ class ServiceProcs:
 
     def state(self, pid: str, listener: Listener) -> Dict[str, Any]:
         p = self._alive(pid, listener.key)
-        up = probe_port(listener.host, listener.port)
+        # the studio answering on its own port is not the project's listener
+        studio = int(listener.port) == studio_port()
+        up = not studio and probe_port(listener.host, listener.port)
         ours = p is not None and p.popen.poll() is None
         return {
             "key": listener.key, "host": listener.host, "port": listener.port,
             "services": [s.get("name") for s in listener.services],
-            "running": up, "managed": ours,
+            "running": up, "managed": ours, "studio": studio,
             "starting": ours and not up,
             # an exit the studio caused is a stop, not a crash worth a code
             "exit_code": p.popen.returncode if p is not None and not ours and not p.stopped else None,
@@ -93,6 +111,8 @@ class ServiceProcs:
 
     def start(self, pid: str, listener: Listener, *, interpreter: str, root: Path,
               env: Dict[str, str]) -> Dict[str, Any]:
+        if int(listener.port) == studio_port():
+            raise RuntimeError(f"{listener.key} is the studio's own port: start the studio with another --port")
         if probe_port(listener.host, listener.port):
             raise RuntimeError(f"{listener.key} is already taken — something is listening there")
         p = self._procs.get((pid, listener.key))

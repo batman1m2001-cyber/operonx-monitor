@@ -247,6 +247,26 @@ class TestInterpreterSelection:
         assert entries[0] == toolkit
         assert not any("site-packages" in e for e in entries), env["PYTHONPATH"]
 
+    def test_installed_toolkit_is_copied_out_of_site_packages(self, project, tmp_path, monkeypatch):
+        """Installed, the toolkit's parent is the studio's site-packages: the
+        child gets a copy of the toolkit alone, never that directory."""
+        import shutil
+
+        import operonx_studio_toolkit
+
+        root, _ = project
+        real = Path(operonx_studio_toolkit.__file__).resolve().parent
+        site = tmp_path / "venv" / "Lib" / "site-packages"
+        shutil.copytree(real, site / real.name, ignore=shutil.ignore_patterns("__pycache__"))
+        (site / "pydantic").mkdir()   # what must not reach the child
+        monkeypatch.setattr(operonx_studio_toolkit, "__file__", str(site / real.name / "__init__.py"))
+        monkeypatch.setenv("OPERONX_STUDIO_STATE_DIR", str(tmp_path / "state"))
+        entries = ProjectWatcher(root=root)._child_env()["PYTHONPATH"].split(os.pathsep)
+        first = Path(entries[0])
+        assert not any("site-packages" in e for e in entries), entries
+        assert sorted(p.name for p in first.iterdir()) == [real.name]
+        assert (first / real.name / "extract.py").read_bytes() == (real / "extract.py").read_bytes()
+
     def test_the_injected_path_is_absolute(self, project):
         """The child runs with cwd set to the project, so relative is wrong."""
         root, _ = project

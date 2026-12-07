@@ -12,7 +12,8 @@ never commits on the folder's branch and never touches the default one: the
 edits stay in the folder as edits until they come back by a pull.
 
 Access is one token per host, in ``<state>/secrets/git-tokens.env`` (0600),
-a line ``host=token``, set by an admin in Settings (``set_token``). The token reaches git through ``GIT_ASKPASS`` and the
+a line ``host=token`` (or ``host=user:token`` where the host wants that
+user's name with it), set by an admin in Settings (``set_token``). The token reaches git through ``GIT_ASKPASS`` and the
 environment only: it is never in a command line, a URL or ``.git/config``.
 """
 
@@ -109,8 +110,11 @@ def git(args: List[str], host: str, cwd: Optional[Path] = None, timeout: int = 3
     env = {**os.environ, "GIT_TERMINAL_PROMPT": "0"}
     token = tokens().get(host.lower())
     if token:
-        env.update(GIT_ASKPASS=str(_askpass()), OX_GIT_TOKEN=token,
-                   OX_GIT_USER="x-access-token" if host.lower() == "github.com" else "oauth2")
+        # `user:secret` signs in as that user: a GitLab deploy token or a
+        # password has its own user name, where a personal token takes any
+        user, _, secret = token.partition(":") if ":" in token else ("", "", token)
+        env.update(GIT_ASKPASS=str(_askpass()), OX_GIT_TOKEN=secret,
+                   OX_GIT_USER=user or ("x-access-token" if host.lower() == "github.com" else "oauth2"))
     return subprocess.run(["git", "-c", "credential.helper=", *args], cwd=cwd, env=env, timeout=timeout,
                           capture_output=True, text=True, stdin=subprocess.DEVNULL)
 

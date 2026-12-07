@@ -109,14 +109,14 @@ window.Factory = (() => {
     });
     if (got.listeners.length > 1) {               // several: one short line, so the counts line keeps its length
       const up = got.listeners.filter(l => l.running).length, b = el("button", up === got.listeners.length ? "up" : up ? "" : "bad");
-      b.type = "button"; b.title = got.listeners.map(l => `${l.key}  ${l.running ? "running" : "stopped"}`).join("\n");
+      b.type = "button"; b.title = got.listeners.map(l => `${l.key}  ${l.studio ? "the studio's own port" : l.running ? "running" : "stopped"}`).join("\n");
       b.append(el("i"), el("b", null, `${got.listeners.length} listeners`), el("span", null, `${up} running`));
       b.onclick = open; line.append(b);
     } else
     for (const l of got.listeners) {
       const b = el("button", l.running ? "up" : l.exit_code ? "bad" : "");
       b.type = "button"; b.title = "Start or stop it, read its log";
-      b.append(el("i"), el("b", null, l.key), el("span", null, `${l.starting ? "starting" : l.running ? "running" : l.exit_code != null ? "exited" : "stopped"} · ${l.detail.length} service${l.detail.length === 1 ? "" : "s"}`));
+      b.append(el("i"), el("b", null, l.key), el("span", null, `${l.studio ? "the studio's port" : l.starting ? "starting" : l.running ? "running" : l.exit_code != null ? "exited" : "stopped"} ·${l.detail.length} service${l.detail.length === 1 ? "" : "s"}`));
       b.onclick = open; line.append(b);
     }
     const old = v.hud.querySelector(".fx-listeners"); if (old) old.remove();

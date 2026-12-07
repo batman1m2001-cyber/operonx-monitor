@@ -121,6 +121,19 @@ test("domains: from the module a service names, else from where the flow is wire
   assert.equal(m.domainOf("s:web"), null);
 });
 
+test("domains: a `src` that only holds the packages is not one, as a module or as a file", () => {
+  // a project that imports from its root (src = ["."]) names its modules `src.<package>...`
+  const ir = {name: "qc", graphs: [
+    {name: "score", entry: "src.jobs.score:score", nodes: [op("score", "a", "src/jobs/score.py:1", {wired: "src/jobs/score.py"})], edges: []},
+    {name: "check", nodes: [op("check", "a", "src/jobs/check.py:1", {wired: "src/jobs/check.py"})], edges: []},
+    {name: "cases", entry: "src.cases.graph:cases", nodes: [op("cases", "a", "src/cases/graph.py:1")], edges: []},
+    {name: "plain", entry: "src:plain", nodes: [op("plain", "a", "src.py:1")], edges: []},
+  ]};
+  const m = FM.build(ir);
+  assert.deepEqual(["score", "check", "cases"].map(n => m.by.get(`f:${n}`).domain), ["jobs", "jobs", "cases"]);
+  assert.equal(m.by.get("f:plain").domain, "src");          // a module that is src itself keeps its name
+});
+
 test("what leads here, and what this leads to, through any number of steps", () => {
   const m = FM.build(project());
   const reader = m.blocks.find(x => x.kind === "graph").id;

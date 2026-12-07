@@ -199,3 +199,16 @@ def test_a_plain_folder_has_no_git(tmp_path):
     assert gitsource.status(tmp_path, "x") == {"remote": None}
     with pytest.raises(gitsource.GitRefused):
         gitsource.pull(tmp_path)
+
+
+@pytest.mark.parametrize("stored, user, secret", [
+    ("tok123", "oauth2", "tok123"),                   # a personal token: any user name
+    ("thang:pass123", "thang", "pass123"),            # a password or deploy token: its own user
+])
+def test_a_token_reaches_git_with_its_user(tmp_path, monkeypatch, stored, user, secret):
+    monkeypatch.setenv("OPERONX_STUDIO_STATE_DIR", str(tmp_path / "state"))
+    gitsource.set_token("git.example.test", stored)
+    seen = {}
+    monkeypatch.setattr(gitsource.subprocess, "run", lambda args, **kw: seen.update(kw["env"]))
+    gitsource.git(["ls-remote"], "git.example.test")
+    assert (seen["OX_GIT_USER"], seen["OX_GIT_TOKEN"]) == (user, secret)

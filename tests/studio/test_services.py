@@ -134,3 +134,31 @@ def test_a_port_someone_else_holds_is_refused(client, project):
         assert got.status_code == 409 and "already taken" in got.json()["error"]
         state = client.get(f"/api/p/{pid}/services").json()["listeners"][0]
         assert state["running"] and not state["managed"]  # up, but not ours to stop
+
+
+def test_the_studios_own_port_is_never_a_running_listener(tmp_path, monkeypatch):
+    """A listener declared on the port the studio serves on: the studio
+    answers there, and that is not the project's service up."""
+    import os
+
+    from operonx_studio.services import Listener, ServiceProcs, studio_port
+
+    monkeypatch.setenv("OPERONX_STUDIO_STATE_DIR", str(tmp_path / "state"))
+    with socket.socket() as srv:
+        srv.bind(("127.0.0.1", 0))
+        srv.listen()
+        port = srv.getsockname()[1]
+        lst = Listener(host="0.0.0.0", port=port, services=[{"name": "web"}])
+        assert ServiceProcs().state("p", lst)["running"]          # not announced: whatever answers is up
+        (tmp_path / "state").mkdir()
+        (tmp_path / "state" / "studio.run.json").write_text(
+            json.dumps({"host": "127.0.0.1", "port": port, "pid": os.getpid()}))
+        assert studio_port() == port
+        st = ServiceProcs().state("p", lst)
+        assert (st["running"], st["studio"]) == (False, True)
+        with pytest.raises(RuntimeError, match="studio's own port"):
+            ServiceProcs().start("p", lst, interpreter="python", root=tmp_path, env={})
+        # another process's run file is another studio's port, not ours
+        (tmp_path / "state" / "studio.run.json").write_text(
+            json.dumps({"host": "127.0.0.1", "port": port, "pid": os.getpid() + 1}))
+        assert studio_port() is None

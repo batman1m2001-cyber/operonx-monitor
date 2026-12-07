@@ -26,7 +26,9 @@
 
   const base = (ref) => (ref ? String(ref).split(":").pop() : null);
   const moduleOf = (ref) => (ref && String(ref).includes(":") ? String(ref).split(":")[0] : null);
-  const firstPart = (s) => (s ? String(s).replace(/^src\//, "").split(/[./]/)[0] : "");
+  /* a flow's domain: the first part of its module or file, past a `src` that only holds them (a file
+   * `src/shop/graph.py`, or a module `src.shop.graph` where the project imports from its root) */
+  const firstPart = (s) => (s ? String(s).replace(/^src[./](?=.)/, "").split(/[./]/)[0] : "");
   const defOf = (n) => { const d = n.source && n.source.defined_at; return d && d.file ? `${d.file}:${d.line}` : null; };
   const isLibrary = (def) => /(^|\/)(site-packages|dist-packages|\.venv|venv)\//.test(def || "");
   const opsIn = (g) => g.nodes.reduce((s, n) => s + (n.graph ? Math.max(1, n.subgraph_ops || opsIn(n.graph)) : 1), 0);

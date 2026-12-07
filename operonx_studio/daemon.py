@@ -108,6 +108,41 @@ def _extractor_digest() -> str:
     return _EXTRACTOR_DIGEST
 
 
+def _toolkit_root() -> Path:
+    """A directory holding ``operonx_studio_toolkit`` and nothing else, for
+    the extractor's ``PYTHONPATH``.
+
+    From a checkout, the toolkit's parent is the repository: its own
+    source, read fresh by each extraction. Installed (install.sh, a uv tool,
+    pip), the parent is the studio's ``site-packages``, and putting that on
+    the child's path shadows the project's own operonx, pydantic, ... with
+    the studio's: another version, built for another Python (a 3.10 studio's
+    pydantic_core in a 3.12 project fails to import). There the toolkit is
+    copied into ``<state>/extractor/<digest>/``, once per version of it.
+    """
+    import shutil
+
+    import operonx_studio_toolkit
+
+    package = Path(operonx_studio_toolkit.__file__).resolve().parent
+    if package.parent.name not in ("site-packages", "dist-packages"):
+        return package.parent
+    from operonx_studio.registry import state_dir
+
+    dest = state_dir() / "extractor" / _extractor_digest()
+    if not (dest / package.name / "__init__.py").is_file():
+        tmp = dest.with_name(dest.name + f".tmp{os.getpid()}")
+        shutil.rmtree(tmp, ignore_errors=True)
+        (tmp / package.name).mkdir(parents=True)
+        for path in package.glob("*.py"):
+            shutil.copyfile(path, tmp / package.name / path.name)
+        try:
+            os.replace(tmp, dest)
+        except OSError:   # another studio process copied it first
+            shutil.rmtree(tmp, ignore_errors=True)
+    return dest
+
+
 @dataclass
 class ProjectWatcher:
     """Tracks a project's files and re-extracts when any of them changes.
@@ -253,9 +288,7 @@ class ProjectWatcher:
         The path is absolute because the child runs with ``cwd`` set to the
         project, where a relative entry would resolve to the wrong place.
         """
-        import operonx_studio_toolkit
-
-        toolkit = str(Path(operonx_studio_toolkit.__file__).resolve().parent.parent)
+        toolkit = str(_toolkit_root())
         env = dict(os.environ)
         # An inherited PYTHONPATH is kept — a user may have set it for this
         # project — but every entry is absolutised and existing-checked
