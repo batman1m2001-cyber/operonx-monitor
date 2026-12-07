@@ -5632,6 +5632,15 @@ def build_studio_app(recents: Optional[Recents] = None):
                          + (", edited since its newest version" if p.get("edited") else ""))
         if view.get("eval"):
             lines.append(f"- open eval: `{str(view['eval'])[:120]}`")
+        # the desktop app's editor (plan N6): the open file, the cursor, what is selected
+        if view.get("tab") == "code" and view.get("file"):
+            at = f":{int(view['line'])}" if isinstance(view.get("line"), int) else ""
+            lines.append(f"- open file in the editor: `{str(view['file'])[:300]}{at}`")
+            sel = view.get("selection")
+            if isinstance(sel, dict) and sel.get("text"):
+                text = str(sel["text"])[:4000]
+                span = f"lines {int(sel.get('line') or 0)}-{int(sel.get('end') or 0)}"
+                lines.append(f"- selected in the editor ({span}):\n```\n{text}\n```")
         return ("\n\n## What the user is looking at right now\n" + "\n".join(lines)) if lines else ""
 
     def _studio_mcp(pid: str, request: Request) -> Dict[str, Any]:
