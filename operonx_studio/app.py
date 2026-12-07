@@ -2600,8 +2600,10 @@ def build_studio_app(recents: Optional[Recents] = None):
         arguments, typed, are in the IR."""
         import ast
 
-        from operonx_studio_toolkit import pyedit
-        from operonx_studio_toolkit.manifest import Manifest
+        from operonx_studio.irlib import manifest as _ir_manifest
+        from operonx_studio.irlib import pyedit
+
+        Manifest = _ir_manifest.Manifest
 
         watcher = _watcher(pid)
         if watcher is None:
@@ -2632,7 +2634,9 @@ def build_studio_app(recents: Optional[Recents] = None):
             literal = False
             try:
                 manifest = Manifest.load(watcher.root)
-                from operonx_studio_toolkit.apply import _module_file
+                from operonx_studio.irlib import apply as _ir_apply
+
+                _module_file = _ir_apply._module_file
 
                 module, attr = manifest.graph(graph).entry.split(":")
                 tree = ast.parse(_module_file(manifest, module).read_text(encoding="utf-8"))
@@ -2653,7 +2657,7 @@ def build_studio_app(recents: Optional[Recents] = None):
         lines, still parses, still builds)."""
         import ast
 
-        from operonx_studio_toolkit import pyedit
+        from operonx_studio.irlib import pyedit
 
         watcher = _watcher(pid)
         if watcher is None:
@@ -2772,9 +2776,13 @@ def build_studio_app(recents: Optional[Recents] = None):
         if watcher is None:
             return JSONResponse({"error": "unknown project"}, status_code=404)
 
-        from operonx_studio_toolkit.apply import PlanError, plan_edit
-        from operonx_studio_toolkit.manifest import Manifest, ManifestError
-        from operonx_studio_toolkit.pyedit import PyEditError
+        from operonx_studio.irlib import apply as _ir_apply
+        from operonx_studio.irlib import manifest as _ir_manifest
+        from operonx_studio.irlib import pyedit as _ir_pyedit
+
+        PlanError, plan_edit = _ir_apply.PlanError, _ir_apply.plan_edit
+        Manifest, ManifestError = _ir_manifest.Manifest, _ir_manifest.ManifestError
+        PyEditError = _ir_pyedit.PyEditError
 
         graph = body.get("graph")
         action = body.get("action")

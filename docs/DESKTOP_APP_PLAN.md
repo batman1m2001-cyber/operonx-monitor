@@ -2,7 +2,7 @@
 
 Status: plan, approved in outline by the owner on 2026-12-07. Phase 0 is done on
 Windows (step 4, Ubuntu, is still open) and its budgets are approved (section 6).
-Phase 1 is in progress.
+Phase 1 is done (operonx 1.55.0).
 
 This file is written for whoever executes the plan (a person or an agent) without
 having seen the discussion behind it. Read sections 1 to 5 before doing anything;
@@ -227,6 +227,16 @@ Goal: the app carries no Python of its own. This work is in the operonx library
 
 Done when: the current Python studio runs on these commands instead of its own
 toolkit, and its tests pass.
+
+**Status (2026-12-07): done. operonx 1.55.0 is on PyPI** (Operonx PR #387, tag
+`v1.55.0`). `operonx/ir/` holds the extractor and the edits; `operonx extract`,
+`operonx edit` and `operonx doctor` are the commands; `docs/contracts/ir.md` and
+`docs/contracts/stores.md` in the Operonx repo are the contracts, each held by a test
+with a saved copy (`ir_version` 1, `STORE_FORMAT_VERSION` 1). The studio
+(`operonx_studio/daemon.py`, `operonx_studio/irlib.py`) runs `operonx extract` when the
+project's operonx has it and its own copy otherwise, and refuses an IR version it does
+not know. A project uses the command once it upgrades to operonx 1.55 (all three pin
+1.50–1.54 today); the studio's copy goes when every project has (Phase 6).
 
 ### Phase 2: the app shell
 

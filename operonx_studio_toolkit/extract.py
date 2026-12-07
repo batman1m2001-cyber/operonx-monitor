@@ -885,9 +885,7 @@ def extract_stores(manifest: Manifest, graphs: List[Dict[str, Any]]) -> List[Dic
     described: Dict[str, str] = {}
     source = getattr(manifest, "source", None) or Path(manifest.root) / "operonx.toml"
     if source and Path(source).is_file():
-        try:
-            import tomllib
-
+        try:  # the module's tomllib: tomli on 3.10, where `import tomllib` fails
             table = tomllib.loads(Path(source).read_text(encoding="utf-8")).get("stores") or {}
             if isinstance(table, dict):
                 described = {str(k): " ".join(str((v or {}).get("description") or "").split())

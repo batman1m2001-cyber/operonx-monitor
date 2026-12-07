@@ -429,3 +429,74 @@ class TestIRCache:
                 break
             _t.sleep(0.1)
         assert watcher.last.stamp > old.stamp, "background extraction landed"
+
+
+class TestCoreExtract:
+    """A project whose operonx has `operonx extract` (1.55) is read with that
+    command; an older one with the studio's own copy. An IR version the studio
+    does not know is refused, not drawn."""
+
+    @staticmethod
+    def _venv(root: Path, with_core: bool) -> Path:
+        scripts = root / ".venv" / ("Scripts" if os.name == "nt" else "bin")
+        scripts.mkdir(parents=True)
+        python = scripts / ("python.exe" if os.name == "nt" else "python")
+        python.write_text("", encoding="utf-8")
+        site = root / ".venv" / ("Lib/site-packages" if os.name == "nt" else "lib/python3.12/site-packages")
+        (site / "operonx" / "cli").mkdir(parents=True)
+        if with_core:
+            (site / "operonx" / "ir").mkdir()
+            (site / "operonx" / "ir" / "extract.py").write_text("", encoding="utf-8")
+            (site / "operonx" / "cli" / "extract.py").write_text("", encoding="utf-8")
+        return python
+
+    @staticmethod
+    def _fake_run(monkeypatch, stdout: str):
+        import subprocess
+
+        seen = {}
+
+        def run(argv, **kwargs):
+            seen["argv"] = argv
+            return subprocess.CompletedProcess(argv, 0, stdout=stdout, stderr="")
+
+        monkeypatch.setattr("operonx_studio.daemon.subprocess.run", run)
+        return seen
+
+    def test_no_venv_no_command(self, project):
+        root, _ = project
+        assert ProjectWatcher(root=root).core_extract() is None
+
+    def test_an_older_operonx_has_no_command(self, project):
+        root, _ = project
+        self._venv(root, with_core=False)
+        assert ProjectWatcher(root=root).core_extract() is None
+
+    def test_the_command_is_found_and_names_the_cache(self, project):
+        root, _ = project
+        self._venv(root, with_core=True)
+        watcher = ProjectWatcher(root=root)
+        assert watcher.core_extract().name == "extract.py"
+        assert watcher._cache_key().split(":")[2].startswith("core")
+
+    def test_the_command_runs_when_there(self, project, monkeypatch):
+        root, _ = project
+        python = self._venv(root, with_core=True)
+        seen = self._fake_run(monkeypatch, '{"ir_version": 1, "graphs": []}')
+        result = ProjectWatcher(root=root).extract()
+        assert result.ok, result.error
+        assert seen["argv"] == [str(python), "-m", "operonx.cli.main", "extract", str(root), "--compact"]
+
+    def test_the_copy_runs_on_an_older_operonx(self, project, monkeypatch):
+        root, _ = project
+        self._venv(root, with_core=False)
+        seen = self._fake_run(monkeypatch, '{"ir_version": 1, "graphs": []}')
+        assert ProjectWatcher(root=root).extract().ok
+        assert seen["argv"][1] == "-c" and "operonx_studio_toolkit" in seen["argv"][2]
+
+    def test_an_unknown_ir_version_is_refused(self, project, monkeypatch):
+        root, _ = project
+        self._fake_run(monkeypatch, '{"ir_version": 2, "graphs": []}')
+        result = ProjectWatcher(root=root).extract()
+        assert not result.ok
+        assert "IR version 2" in result.error and "update operonx-studio" in result.error

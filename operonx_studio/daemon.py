@@ -57,6 +57,10 @@ SKIP_DIRS = {"__pycache__", ".venv", "venv", ".git", "node_modules", ".ruff_cach
 
 _POLL_SECONDS = 0.7
 
+#: The IR versions this studio draws (``ir_version``, operonx's docs/contracts/ir.md).
+#: Another one is refused with a message rather than drawn wrong.
+IR_VERSIONS = frozenset({1})
+
 # Injected only when serving. A static file must stay inert.
 _LIVE_RELOAD = """
 <script>
@@ -183,7 +187,7 @@ class ProjectWatcher:
         # the key names the extractor too: a studio whose extractor changed
         # (a fix, a new field) extracts again instead of serving the old
         # picture until someone edits the project
-        return f"ir11:{digest}:{_extractor_digest()}"
+        return f"ir11:{digest}:{self._extractor_id()}"
 
     def _load_cache(self) -> None:
         raw = self.cache.get_json(self._cache_key())
@@ -259,6 +263,34 @@ class ProjectWatcher:
                 return True
             return False
 
+    def core_extract(self) -> Optional[Path]:
+        """``operonx/ir/extract.py`` in the project's own environment, when its
+        operonx has ``operonx extract`` (1.55 and later); None otherwise, and
+        the studio's own copy of the extractor runs instead.
+
+        Looked up on disk, not by starting Python: a glob costs microseconds, a
+        process tens of milliseconds. An operonx installed editable elsewhere is
+        not seen, and its project is read with the studio's copy, which prints
+        the same IR."""
+        interp = Path(self.interpreter())
+        if interp == Path(sys.executable) or not interp.is_relative_to(self.root):
+            return None
+        venv = interp.parent.parent
+        for site in [venv / "Lib" / "site-packages", *sorted((venv / "lib").glob("python*/site-packages"))]:
+            candidate = site / "operonx" / "ir" / "extract.py"
+            if candidate.is_file() and (site / "operonx" / "cli" / "extract.py").is_file():
+                return candidate
+        return None
+
+    def _extractor_id(self) -> str:
+        """Which extractor a cached IR came from: operonx's own (named by its
+        file's size and time) or the studio's copy (by its source's hash)."""
+        core = self.core_extract()
+        if core is None:
+            return _extractor_digest()
+        st = core.stat()
+        return f"core{st.st_size:x}{int(st.st_mtime):x}"
+
     def interpreter(self) -> str:
         """The Python that will run extraction.
 
@@ -317,8 +349,12 @@ class ProjectWatcher:
             "from operonx_studio_toolkit.extract import extract_project;"
             "out.write(json.dumps(extract_project(Manifest.load(sys.argv[1]))));out.flush()"
         )
+        argv = [self.interpreter(), "-c", code, str(self.root)]
+        if self.core_extract() is not None:
+            # the project's operonx has the command: the studio carries nothing into it
+            argv = [self.interpreter(), "-m", "operonx.cli.main", "extract", str(self.root), "--compact"]
         proc = subprocess.run(
-            [self.interpreter(), "-c", code, str(self.root)],
+            argv,
             capture_output=True,
             text=True,
             cwd=str(self.root),
@@ -332,9 +368,18 @@ class ProjectWatcher:
             )
             return self._last
         try:
-            self._last = ExtractResult(ir=json.loads(proc.stdout), stamp=stamp)
+            ir = json.loads(proc.stdout)
         except json.JSONDecodeError as exc:
             self._last = ExtractResult(error=f"extractor returned invalid JSON: {exc}", stamp=stamp)
+        else:
+            version = ir.get("ir_version") if isinstance(ir, dict) else None
+            if version not in IR_VERSIONS:
+                self._last = ExtractResult(
+                    error=(f"this project's operonx describes it in IR version {version}; this studio reads "
+                           f"version {', '.join(map(str, sorted(IR_VERSIONS)))}: update operonx-studio"),
+                    stamp=stamp)
+            else:
+                self._last = ExtractResult(ir=ir, stamp=stamp)
         self._save_cache()
         return self._last
 
