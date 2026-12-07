@@ -2,7 +2,8 @@
 
 Status: plan, approved in outline by the owner on 2026-12-07. Phase 0 is done on
 Windows (step 4, Ubuntu, is still open) and its budgets are approved (section 6).
-Phase 1 is done (operonx 1.55.0).
+Phase 1 is done (operonx 1.55.0). Phases 2, 3 and 5 are built; Phase 4 is in progress
+(each phase's status is under it, in section 7).
 
 This file is written for whoever executes the plan (a person or an agent) without
 having seen the discussion behind it. Read sections 1 to 5 before doing anything;
@@ -252,6 +253,12 @@ not know. A project uses the command once it upgrades to operonx 1.55 (all three
 Done when: a person installs the app on each system from one file, opens a project,
 and updates to a newer build from inside the app.
 
+**Status (2026-12-07): built.** operonx-studio-desk: the start screen, menus, one
+instance, the NSIS installer and the AppImage, the signed update (Tauri updater; the
+public key is in `tauri.conf.json`), CI on Windows and Ubuntu. Open: the updates
+bucket (R2 secrets and `OPERONX_UPDATE_URL`), so the in-app update has somewhere to
+read from.
+
 ### Phase 3: the editor's parts
 
 In the existing frontend, over a small Rust layer for files, git and the terminal.
@@ -268,6 +275,12 @@ screenshot, and approved, before it is finished.
 
 Done when: the owner works a full day in the app without opening VS Code for an
 operonx project, and lists what was missing.
+
+**Status (2026-12-07): built, waiting for the owner's day in the app.** Code screen
+(Monaco, the tree, tabs, save with conflict check, diff tabs), the split with the
+two-way follow, source control, the bottom panel (terminal, services, Play log,
+Problems), the palette and search, the Environment screen, and the open file and
+selection in Claude Code's context.
 
 ### Phase 4: the backend in Rust, one area at a time
 
@@ -290,6 +303,11 @@ routes' tests or recorded answers, and deletes the Python it replaced.
 Done when: every one of the 177 routes is either served by Rust or on the dropped
 list in section 3.
 
+**Status (2026-12-07): in progress.** In Rust: step 1, step 2 (files, git, secrets,
+environment, settings' file parts, the write journal: `safewrite.rs`), step 4
+(services, jobs, Play). Being ported: extraction (3), runs (6), Claude Code (8).
+Unported routes still go to the Python studio, unchanged for the page.
+
 ### Phase 5: projects over SSH
 
 1. The backend runs alone on a server (`--headless`), listening on 127.0.0.1.
@@ -300,6 +318,16 @@ list in section 3.
    interim is worth shipping.
 
 Done when: the owner opens the callbot project on the staging server from a laptop.
+
+**Status (2026-12-07): built, not yet tried on a real server.** `backend/src/remote.rs`:
+the machine's own ssh (keys and agent only), the server program sent the first time
+(the backend built static with musl, and the frontend) into `~/.operonx/desk/<version>`,
+started in the session that holds the tunnel, stopped when it closes. Start screen:
+"Open over SSH…" and "On other machines"; a page from a server shows the host's chip.
+Tested on Windows with a stand-in ssh, and in CI against the runner's own sshd
+(`tools/ssh_e2e.sh`). Step 3 was not needed as a separate route: until Phase 4 is done,
+the server program falls back to a Python studio on the server when one is installed
+there. Linux x86_64 only for now (aarch64 needs a cross build).
 
 ### Phase 6: no Python in the app
 
