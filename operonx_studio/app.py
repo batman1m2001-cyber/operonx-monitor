@@ -1729,7 +1729,10 @@ def build_studio_app(recents: Optional[Recents] = None):
 
         threading.Thread(target=run, name="prewarm", daemon=True).start()
 
-    _prewarm()
+    # the desktop app's Rust backend reads the projects itself and starts this
+    # studio only for the routes it does not serve yet: no second reading
+    if os.environ.get("OPERONX_STUDIO_PREWARM", "on").lower() != "off":
+        _prewarm()
 
     # ── home ────────────────────────────────────────────────────────────
 
