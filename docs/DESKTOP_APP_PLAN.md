@@ -2,8 +2,8 @@
 
 Status: plan, approved in outline by the owner on 2026-12-07. Phase 0 is done on
 Windows (step 4, Ubuntu, is still open) and its budgets are approved (section 6).
-Phase 1 is done (operonx 1.55.0). Phases 2, 3 and 5 are built; Phase 4 is in progress
-(each phase's status is under it, in section 7).
+Phase 1 is done (operonx 1.55.0). Phases 2 to 6 are built and the app is released as
+1.0.0 with no Python studio in it (each phase's status is under it, in section 7).
 
 This file is written for whoever executes the plan (a person or an agent) without
 having seen the discussion behind it. Read sections 1 to 5 before doing anything;
@@ -303,10 +303,15 @@ routes' tests or recorded answers, and deletes the Python it replaced.
 Done when: every one of the 177 routes is either served by Rust or on the dropped
 list in section 3.
 
-**Status (2026-12-07): in progress.** In Rust: step 1, step 2 (files, git, secrets,
-environment, settings' file parts, the write journal: `safewrite.rs`), step 4
-(services, jobs, Play). Being ported: extraction (3), runs (6), Claude Code (8).
-Unported routes still go to the Python studio, unchanged for the page.
+**Status (2026-12-08): done.** Every route the pages use is Rust: files, git, secrets,
+environment, settings and the write journal (`safewrite.rs`); extraction and the
+pulse; services, jobs and Play; run stores (files, SQLite, Postgres, ClickHouse,
+Langfuse, Mongo) and the run pages; monitor, flow stats, evals, datasets,
+experiments, review, review queues and alerts; prompts and the prompt store; edits,
+resources and new projects; Claude Code and its MCP tools; Knowledge and Ontology.
+Answers were compared with the Python studio's on mr-finance, educa, qc-snatcher and
+recorded fixtures. Work that needs operonx's own code (the score store, experiments,
+Mongo) runs under the project's `.venv`, never the app's.
 
 ### Phase 5: projects over SSH
 
@@ -319,7 +324,8 @@ Unported routes still go to the Python studio, unchanged for the page.
 
 Done when: the owner opens the callbot project on the staging server from a laptop.
 
-**Status (2026-12-07): built, not yet tried on a real server.** `backend/src/remote.rs`:
+**Status (2026-12-07): built, tried on a real server** (educa-backend, Ubuntu 24.04:
+connect in 3.3 s, the server program stopped when the app closed). `backend/src/remote.rs`:
 the machine's own ssh (keys and agent only), the server program sent the first time
 (the backend built static with musl, and the frontend) into `~/.operonx/desk/<version>`,
 started in the session that holds the tunnel, stopped when it closes. Start screen:
@@ -334,6 +340,14 @@ there. Linux x86_64 only for now (aarch64 needs a cross build).
 1. Remove the bundled Python server.
 2. Measure section 6 again; the numbers must be at or under the budgets.
 3. Release 1.0 through the in-app update.
+
+**Status (2026-12-08): steps 1 and 3 done, step 2 open.** `python.rs` and the fallback
+are gone (desk `2364a20`); a crawl of every tab on two projects with no Python on the
+machine gave no error. 1.0.0 is tagged; its installers are on the GitHub release. The
+in-app update has no address yet: `OPERONX_UPDATE_URL` and the public bucket are not
+set, so 1.0.0 is installed by hand and updates reach it once they are. Section 6 was
+not measured again on a quiet machine; measured with agents compiling beside it, the
+backend starts in 0.5 s and a page's answers take 3 to 30 ms.
 
 ## 8. What was learned on 2026-12-07 (do not rediscover it)
 
