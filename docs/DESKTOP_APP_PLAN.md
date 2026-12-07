@@ -160,12 +160,18 @@ on a change that exceeds them fails.
 Goal: answer whether today's studio is smooth inside an app window and what it costs
 in memory, before investing further. No new features.
 
-A scaffold exists at `C:\Users\Dell\Desktop\Work\operonx-studio-desktop` (Tauri 2,
-`src-tauri/src/main.rs`): one window that starts `operonx-studio` on a free local
-port with sign-in off (or joins the studio already running for the state directory),
-shows it, and stops the server and its children on exit. It was written and a release
-build finished without errors (a 3.3 MB `operonx-studio-desktop.exe` under
-`src-tauri/target/release/`), but **it has never been run**.
+The app lives in its own private repo,
+[operonx-studio-desk](https://github.com/batman1m2001-cyber/operonx-studio-desk),
+cloned at `C:\Users\Dell\Desktop\Work\operonx-studio-desk`. Its first commit is a
+scaffold (Tauri 2, `src-tauri/src/main.rs`): one window that starts `operonx-studio`
+on a free local port with sign-in off (or joins the studio already running for the
+state directory), shows it, and stops the server and its children on exit. A release
+build of it finished without errors (3.3 MB, before the package was renamed from
+`operonx-studio-desktop` to `operonx-studio-desk`), but **it has never been run**.
+
+Until the frontend moves into operonx-studio-desk (Phase 4), the app uses it from an
+operonx-studio checkout: today through the installed `operonx-studio` command. Keep it
+that way rather than adding a git submodule.
 
 1. Finish the build (`cargo build --release` in `src-tauri`); fix what fails.
 2. Run it on Windows. Check: the three projects open (they are cloned under
