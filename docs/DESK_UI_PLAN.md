@@ -229,13 +229,26 @@ light theme, and what the old studio chat's extras become.
      around it with its sixteen parts and the order of work. Built since,
      each part tried for real with Sonnet: all sixteen (see the phase's
      list). App main at `439fccf`. Phase 10 is done.
-  5. **Phase 8, the rest.** Charts seen with real data; one spacing scale.
-  6. **Housekeeping.** The local folders' rename (the owner: later); this
-     plan and `docs/desk-ui/` move to the app's repository; the names inside
-     this repository (`pyproject.toml`, README, `install.sh`) still say
-     `operonx-studio`; `ruff` finds 13 errors in old scripts under `docs/` and
-     `.claude/`; `operonx studio` in the operonx library used to start the
-     Python studio and has not been looked at.
+  5. **Phase 8, the rest.** Charts seen with real data: done (a scratch
+     project's runs; the Monitor's bars were GitHub blue and its grid cool
+     grey, because `Theme.token` read `<html>` and the desk's palette is on
+     `<body>`; fixed in `e647cdf`). The Picture could not be seen headless (no
+     WebGL). One spacing scale: measured, not applied, the owner decides.
+     `studio.css` has 43 spacing values in 2,179 places; the scale proposed is
+     2, 4, 6, 8, 12, 16, 24, 32 (and 1 for hairlines). Off it today: 10 px
+     (285 uses), 14 px (109), 3, 5, 7 and 9 px (about 200), 18 and 20 px
+     (51). Moving those changes almost every screen by a pixel or two, so it
+     needs a page of samples first, as this phase's rule says.
+  6. **Housekeeping.** Done: this repository's names say operonx-monitor
+     (`install.sh` takes out an install under the old name first); ruff is
+     clean. Left, for the owner: the local folders' rename (later); whether
+     this plan and `docs/desk-ui/` move to the app's repository (10 tracked
+     files; the untracked `phase8/` and `phase10/` shots are test pictures,
+     about 9 MB, better left out of git); `operonx studio` in the operonx
+     library still looks for an `operonx-studio` command (the Python studio,
+     gone) and tells people to clone `operonx-studio` and run `install.sh`,
+     which is now the app's repository: it should open the desktop app or say
+     how to get it. That is a library change: a PR and a release.
   7. Several Claude Code sessions at once; Ubuntu not tried; not released (no
      version or tag until the owner asks).
 
