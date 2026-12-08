@@ -354,6 +354,48 @@ every part as one system, code included, and replaces decision D2.
 - [ ] Shown to the owner as a page of samples (code in five languages, every
       part's states) before any of it replaces what is there.
 
+### Phase 9: a review of the Rust code (the owner, 2026-12-08)
+
+An audit of the whole Rust codebase (`backend`, `src-tauri`) as a senior Rust
+engineer would do it, for reliability, safety at run time, speed and upkeep.
+First the audit and its report, with evidence; no code changes until the
+owner has read it.
+
+Look first for:
+
+1. Failures at run time: needless `unwrap()`, `expect()`, `panic!()`,
+   unchecked indexing, integer overflow, stack overflow (deep recursion).
+   Known: about 194 `.lock().unwrap()` in the older files (assistant*,
+   services and others); the newer files use `locked()`, which recovers a
+   poisoned lock.
+2. Async and threads: blocking work inside async tasks, heavy CPU work on
+   Tokio's workers, tasks spawned without bound, no backpressure, deadlocks,
+   contended locks, locks held across `.await`.
+3. Speed: needless clones, too many allocations, the wrong data structures,
+   avoidable serialising and parsing, memory that only grows.
+4. Errors: errors swallowed, error types too generic, wrong retries, no
+   timeout or cancellation.
+5. Shape: too many `Arc<Mutex<T>>`, abstractions with no use, modules tied
+   too tightly, logic written twice, owners not clear.
+6. Readiness for real use: leaked resources, too little logging, unsafe
+   assumptions about concurrency, how each part fails.
+
+Rules for the review:
+
+- Real bugs and risks that matter, not theory; no remarks on formatting,
+  naming or taste.
+- No new abstraction or complexity without a clear gain; working code is not
+  rewritten for style.
+- Follow the important paths and read the callers and callees before
+  reporting anything.
+
+Each finding gives: its severity (Critical, High, Medium, Low), the exact file
+and line, why it is a problem and how it would show, and the fix advised. The
+report opens with a summary of the most important findings, in order.
+
+- [ ] The audit, as a report for the owner.
+- [ ] The fixes the owner picks from it, each measured where it touches speed.
+
 ## 7. Risks
 
 - **A custom title bar on Linux.** Window dragging and resizing without
