@@ -1,0 +1,46 @@
+<!doctype html><meta charset="utf-8">
+<style>html,body{margin:0;height:100%;background:#24292e}#ed{position:absolute;inset:0}</style>
+<div id="ed"></div>
+<script src="vscode-textmate/release/main.js"></script>
+<script src="vscode-oniguruma/release/main.js"></script>
+<script src="monaco-0.58.0/vs/loader.js"></script>
+<script>
+(async () => {
+  const tm = window.vscodetextmate, onig = window.onig;
+  await onig.loadWASM(await (await fetch("vscode-oniguruma/release/onig.wasm")).arrayBuffer());
+  const theme = await (await fetch("github-dark.json")).json();
+  // Monaco keeps one id per colour whatever its case: the theme's colours in one case, so both count alike
+  for (const r of theme.tokenColors) for (const k of ["foreground", "background"]) if (r.settings[k]) r.settings[k] = r.settings[k].toLowerCase();
+  const grammars = {"source.python": "MagicPython.tmLanguage.json", "source.regexp.python": "MagicRegExp.tmLanguage.json"};
+  const registry = new tm.Registry({
+    onigLib: Promise.resolve({createOnigScanner: (s) => new onig.OnigScanner(s), createOnigString: (s) => new onig.OnigString(s)}),
+    loadGrammar: async (scope) => grammars[scope] ? tm.parseRawGrammar(await (await fetch(grammars[scope])).text(), grammars[scope]) : null,
+  });
+  registry.setTheme({settings: [{settings: {foreground: theme.colors["editor.foreground"], background: theme.colors["editor.background"]}}, ...theme.tokenColors]});
+  const grammar = await registry.loadGrammar("source.python");
+  require.config({paths: {vs: "monaco-0.58.0/vs"}});
+  require(["vs/editor/editor.main"], async () => {
+    const colors = {};
+    for (const [k, v] of Object.entries(theme.colors)) if (/^#[0-9a-f]{6,8}$/i.test(v)) colors[k] = v;
+    const Q = new URLSearchParams(location.search);
+    if (Q.get("bg")) { for (const k of Object.keys(colors)) if (/background/i.test(k) && colors[k].toLowerCase().startsWith("#24292e")) colors[k] = "#" + Q.get("bg"); colors["editor.background"] = "#" + Q.get("bg"); colors["editorGutter.background"] = "#" + Q.get("bg"); colors["minimap.background"] = "#" + Q.get("bg"); document.body.style.background = "#" + Q.get("bg"); }
+    monaco.editor.defineTheme("github-dark", {base: "vs-dark", inherit: false, rules: [{token: "", foreground: theme.colors["editor.foreground"].slice(1), background: theme.colors["editor.background"].slice(1)}], colors, encodedTokensColors: registry.getColorMap().slice(1)});
+    monaco.languages.register({id: "python"});
+    monaco.languages.setTokensProvider("python", {
+      getInitialState: () => ({rs: tm.INITIAL, clone() { return this; }, equals(o) { return o && o.rs === this.rs; }}),
+      tokenizeEncoded(line, state) {
+        const r = grammar.tokenizeLine2(line, state.rs);
+        return {tokens: r.tokens, endState: {rs: r.ruleStack, clone() { return this; }, equals(o) { return o && o.rs === this.rs; }}};
+      },
+    });
+    const ed = monaco.editor.create(document.getElementById("ed"), {
+      value: await (await fetch(new URLSearchParams(location.search).get("file") || "sample.py")).text(), language: "python", theme: "github-dark",
+      fontFamily: "Consolas, 'Courier New', monospace", fontSize: 14, lineHeight: 19, automaticLayout: true,
+      minimap: {enabled: !Q.get("nomap")}, padding: {top: 6}, renderLineHighlight: "line", scrollBeyondLastLine: false, "semanticHighlighting.enabled": false,
+      guides: {indentation: true}, stickyScroll: {enabled: true},
+    });
+    ed.revealLineNearTop(+(new URLSearchParams(location.search).get("line") || 44));
+    window.cm = registry.getColorMap(); window.mm = monaco.languages.TokenizationRegistry ? monaco.languages.TokenizationRegistry.getColorMap().map(String) : null; window.ready = true;
+  });
+})().catch((e) => { document.body.textContent = String(e && e.stack || e); });
+</script>

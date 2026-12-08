@@ -1,0 +1,256 @@
+# The desktop app's interface: a VS Code frame
+
+Status: plan, waiting for the owner's approval (2026-12-08). Nothing here is built.
+
+This file is written for whoever executes the plan (a person or an agent) without
+the conversation that produced it. The code is in `operonx-studio-desk`
+(`frontend/`, `src-tauri/`, `backend/`). The app it changes is 1.0.0, described in
+`DESKTOP_APP_PLAN.md`.
+
+## 1. Why
+
+The owner's review of 1.0.0, in their words: the interface is a web app with a code
+screen bolted on, and it should be an editor. Four complaints:
+
+1. The window's title bar and menu are Windows' white ones over a dark app.
+2. Clicking "Code" jumps to another screen. An editor always has its explorer and
+   its content area; the Picture, flows and runs are views inside that frame, and
+   every divider drags.
+3. The code screen only resembles VS Code: wrong fonts, wrong measures, and syntax
+   colours that are often wrong.
+4. The assistant is the web studio's chat. It must be Claude Code as the VS Code
+   extension presents it, because the owner will write code in this app.
+
+## 2. The target
+
+Two mock-ups, approved as the direction on 2026-12-08:
+
+- `desk-ui/frame-code.png`: the main frame (explorer, code, terminal, Claude Code).
+- `desk-ui/frame-split.png`: the Picture as an editor tab, split beside the code.
+- `desk-ui/highlight.png`: the syntax colours, compared with the owner's VS Code.
+
+Their sources are `desk-ui/mock-shell.html` and `desk-ui/mock-editor.html` (static
+pages, not app code; they need Monaco, `vscode-textmate`, `vscode-oniguruma`, the
+grammar and the theme beside them to run).
+
+```
+┌ title bar: logo · menus · back/forward · search · layout toggles · window buttons ┐
+├──┬─────────────┬───────────────────────────────┬─────────────────────┤
+│  │ SIDE BAR    │ EDITOR GROUPS (tabs, splits)  │ CLAUDE CODE          │
+│A │ one view of │ files, the Picture, a flow,   │ (secondary side bar) │
+│C │ the active  │ a run, an eval, Monitor       │                      │
+│T │ activity    ├───────────────────────────────┤                      │
+│  │             │ PANEL: Terminal · Problems…   │                      │
+├──┴─────────────┴───────────────────────────────┴─────────────────────┤
+│ status bar                                                            │
+└───────────────────────────────────────────────────────────────────────┘
+```
+
+## 3. Decisions (do not reopen without the owner)
+
+| # | Decision |
+|---|---|
+| U1 | The frame is VS Code's: activity bar, side bar, editor groups, panel, secondary side bar, status bar. Its measures are VS Code's (section 5). |
+| U2 | The look stays operonx: the violet graphite surfaces and the glass (`studio-dark.css` tokens). Only the frame's structure and measures are VS Code's. |
+| U3 | Code is coloured by VS Code's own TextMate grammars with the GitHub Dark theme file (plan D2 stands). The editor's background is operonx's surface, not the theme's `#24292e`. |
+| U4 | No LSP (plan D5 stands). So no semantic colours: names such as `os` and parameters stay the default colour, where VS Code with Pylance colours them. |
+| U5 | The Picture, a flow's canvas, a run, an eval and Monitor are editor tabs. None of them is a screen. |
+| U6 | The assistant becomes Claude Code: the extension's behaviour, on the `claude` CLI the backend already runs. The extension's code is proprietary and is not copied; its layout and behaviour are the reference. |
+| U7 | The logo is the png files, unchanged. |
+
+Open, for the owner (section 8): the floating "Ask the assistant" button, the
+light theme, and what the old studio chat's extras become.
+
+## 4. Rules for whoever executes this
+
+- One phase at a time, in order. Each ends with the app running, a screenshot of
+  every state its checklist names, and the owner's yes before the next begins.
+- The frontend is plain JS and CSS served from disk: no bundler, no framework.
+  New code follows that.
+- A phase that moves a screen keeps its behaviour: every route it called is still
+  called, every action it had is still reachable. List what moved where in the
+  commit.
+- Sizes and open tabs are remembered per project (localStorage, as `code.js` does).
+- Keyboard first: every action added has VS Code's shortcut when VS Code has one.
+- Windows and Ubuntu both. A phase is not done on one of them alone.
+- Budgets from `DESKTOP_APP_PLAN.md` section 6 still hold; measure after phases 2 and 5.
+
+## 5. Measures (VS Code's, to copy exactly)
+
+| Part | Value |
+|---|---|
+| Title bar | 35 px high (30 on Windows when not custom; ours is custom: 35) |
+| Activity bar | 48 px wide, icons 24 px, active item: 2 px bar on the left |
+| Side bar | 170 px minimum, 300 px default; header 35 px, 11 px uppercase |
+| Tree row | 22 px high, 8 px indent per level, 16 px icon, Segoe UI 13 px |
+| Tabs | 35 px high, 13 px text, file icon, close button, 1 px top line on the active one |
+| Breadcrumbs | 22 px high |
+| Editor | Consolas 14 px, line height 19 px, minimap on |
+| Panel | header 35 px, 11 px uppercase tabs |
+| Status bar | 22 px high, 12 px text |
+| Sash | 4 px hit area, highlighted on hover after 300 ms |
+| Interface font | Segoe UI on Windows, system-ui (Ubuntu) on Linux; monospace only for code and terminal |
+| Icons | Codicons (the font VS Code ships; MIT and CC BY 4.0) |
+
+## 6. Phases
+
+### Phase 1: the title bar
+
+- [ ] The window has no system decorations (`decorations(false)` in
+      `src-tauri/src/main.rs`); the page draws the bar.
+- [ ] The bar: logo, the menus (File, Edit, Selection, View, Go, Run, Terminal,
+      Help) as HTML menus that call what the native menu's items call today
+      (`on_menu`), back and forward, the search box in the middle (opens Ctrl+P),
+      the three layout toggles, minimise, maximise, close.
+- [ ] Dragging the bar moves the window; double-click maximises; the window
+      resizes from its edges; Windows' snap layouts work on the maximise button.
+- [ ] Alt opens the menus; their shortcuts are shown and work.
+- [ ] The start screen has the same bar (without the project's parts).
+- [ ] The native menu is removed on Windows and Linux.
+
+Done when: no white pixel remains around the app on Windows 11 and Ubuntu, and
+every item the native menu had works from the new one.
+
+### Phase 2: the frame
+
+- [ ] A layout module (`frontend/workbench.js`) owns the six parts and their
+      sashes: sizes drag, double-click resets, a part hides at its minimum.
+- [ ] The activity bar switches the side bar's view and never the editor area.
+      Top group: Explorer, Search, Source Control. Below a separator: Flows, Runs,
+      Monitor, Data. Bottom: account, Settings.
+- [ ] Clicking the active activity hides the side bar (Ctrl+B does too).
+- [ ] Editor groups: tabs, drag to reorder, split right and down (Ctrl+\),
+      drag a tab to another group, close (Ctrl+W), preview tabs (single click
+      opens in italics, double click keeps).
+- [ ] The panel (Ctrl+J) and the secondary side bar (Ctrl+Alt+B) open and close.
+- [ ] The status bar: branch, sync, problems on the left; runs' store, operonx
+      version, cursor, indentation, encoding, line ending, Python on the right.
+      Each is a button that does what VS Code's does where there is one.
+- [ ] The old top bar, rail, hub tabs and `#btn-right` are gone
+      (`project.html`, `shell.js`).
+- [ ] Layout, open tabs and the active one are restored on reopening the project.
+
+Done when: with a file open, every other part can be opened, sized and closed
+without the file leaving the screen.
+
+### Phase 3: the explorer and the editor
+
+- [ ] Explorer tree at section 5's measures: file-type icons, git letters (M, U,
+      D) and colours on the right, indent guides, inline rename, new file and
+      folder, drag to move, the context menu VS Code has for the actions the
+      backend supports.
+- [ ] Sections under the tree: Outline (operonx's: the file's flows and ops),
+      Timeline (the file's commits).
+- [ ] Search view: the existing search, as VS Code lays it out (results by file,
+      match highlighted, replace).
+- [ ] Source Control view: the existing git, as VS Code lays it out (changes,
+      staged, message box, commit button, the file's diff opens as a tab).
+- [ ] Highlighting by TextMate: `vscode-textmate` and `vscode-oniguruma` (MIT)
+      in `frontend/vendor/`, grammars copied from VS Code's built-in extensions
+      (MIT) for Python, TOML, YAML, JSON, Markdown, shell, JS/TS, HTML, CSS,
+      Dockerfile, SQL, Rust; the GitHub Dark theme file (MIT) for token colours.
+      Two things the mock taught: the theme's colours go to Monaco as
+      `encodedTokensColors` without the map's first (empty) entry, and the theme
+      needs a default rule with a foreground or Monaco throws.
+- [ ] Editor options as section 5; breadcrumbs with icons; minimap; sticky
+      scroll; the diff editor for git and for Claude's changes.
+- [ ] `highlight.png` is reproduced in the app: same file, same lines, same
+      colours, checked side by side with the owner's VS Code.
+
+Done when: the owner cannot tell a screenshot of the code area from VS Code's
+except by the background colour and the names section 3 U4 excludes.
+
+### Phase 4: Claude Code
+
+The backend already runs `claude -p --input-format stream-json --output-format
+stream-json` per turn, with sessions, resume, the MCP tools and undo
+(`assistant*.rs`). This phase changes what the page shows and adds what the
+extension has that the studio's chat lacks.
+
+- [ ] The secondary side bar holds Claude Code. A session can also open as an
+      editor tab ("Open in New Tab") and several can be open at once.
+- [ ] Header: the session's title, its lines added and removed, new session,
+      history (past sessions, searchable, resumed on click), the menu.
+- [ ] The conversation as the extension shows it: the person's message in a box,
+      each tool call as one line (tool, target, result) that opens for detail,
+      thinking folded, text as markdown, code blocks with copy.
+- [ ] Edits are proposed, not written: a diff in the conversation and the same
+      diff as an editor tab, with accept and reject (per change and for all).
+      Needs the CLI's permission prompts answered by the page: a permission tool
+      over the existing MCP server (`--permission-prompt-tool`), in place of
+      today's fixed `--permission-mode acceptEdits`.
+- [ ] Permission modes in the input box: ask before edits, accept edits, plan.
+      Shift+Tab cycles them.
+- [ ] The input: `@` mentions files (and the editor's selection, with Alt+K),
+      `/` lists the CLI's slash commands, images paste, the model is chosen
+      there, Enter sends, Esc stops the turn.
+- [ ] The editor's selection and open file are in the context (already sent as
+      plan N6) and shown as a chip that can be removed.
+- [ ] "Fix with Claude Code" on a problem; "Add to Chat" on a selection.
+- [ ] The floating "Ask the assistant" button and the old panel
+      (`assistant.js`, `panel.js`'s part) are removed once the above is in.
+
+Done when: the owner does a real change in a project (ask, review the diff,
+accept, run it) without leaving the app or missing something the extension has.
+
+### Phase 5: the studio's views as tabs
+
+- [ ] Side bar views: Flows (flows, services, jobs: today's flow rail), Runs
+      (the runs list with its filters), Monitor (its charts' index and alerts),
+      Data (knowledge bases, the ontology).
+- [ ] Editor tabs: the Picture, a flow's canvas, a run, a comparison, an eval,
+      a dataset, Monitor, a prompt, Settings pages (resources, storage,
+      environment). Each has an icon and a title, and restores on reopen.
+- [ ] From code to picture and back: "Open canvas beside" becomes a split;
+      a click on an op reveals its line in the other group, and the reverse
+      (this exists in `code.js`; it moves to the workbench).
+- [ ] The inspector (a node's details) is a view in the secondary side bar or
+      the panel, chosen with the owner when this phase starts.
+- [ ] The Picture is legible at the default zoom: labels at least 12 px and at
+      full contrast, edges visible without hovering. (The owner's first remark on
+      1.0.0; `frame-split.png` shows today's faint one.)
+
+Done when: every screen 1.0.0 had is reachable as a tab or a view, and none
+replaces the frame.
+
+### Phase 6: the panel and the keys
+
+- [ ] Terminal in the panel: several, named, split, the shell chosen, kill;
+      Ctrl+` toggles, Ctrl+Shift+` makes a new one.
+- [ ] Problems: lint's findings, by file, a click goes to the line; the count is
+      the status bar's.
+- [ ] Output: the studio's own log and a service's or job's log, chosen from a list.
+- [ ] Runs: the newest runs as they happen (the pulse's `newest`), a click opens
+      the run as a tab.
+- [ ] Shortcuts as VS Code: Ctrl+P, Ctrl+Shift+P, Ctrl+Shift+E/F/G, Ctrl+B,
+      Ctrl+J, Ctrl+\, Ctrl+1/2/3, Ctrl+Tab, Ctrl+W, Ctrl+K Ctrl+W, Ctrl+G,
+      Ctrl+Shift+O, F1. The command palette lists every command with its key.
+
+Done when: the owner works a day in it with VS Code's habits and reports no key
+that did something else.
+
+## 7. Risks
+
+- **A custom title bar on Linux.** Window dragging and resizing without
+  decorations differs between desktops (GNOME on Wayland especially). Phase 1
+  tries it on a real Ubuntu before phase 2 starts; the fallback is the system's
+  bar on Linux only, dark.
+- **Permission prompts.** Phase 4's accept and reject depends on the CLI's
+  permission-prompt tool behaving in stream-json mode as documented. Check it
+  first, in an hour's spike, before designing the diff flow around it.
+- **Size of the change.** `studio.css` (6,352 lines), `shell.js` and
+  `assistant.js` (3,763 lines) are built around screens. Phase 2 will delete and
+  move a large part of them; it is done on a branch and merged whole.
+- **Grammar weight.** Oniguruma's wasm is about 470 KB and each grammar 20 to
+  200 KB; they are loaded when a language is first opened, not at start.
+- **Glass and speed.** Blur over many panes costs GPU time (seen on Flow zoom in
+  1.0.0). Panes are opaque over the editor and the canvas; blur stays on the
+  title bar, menus and floating parts.
+
+## 8. Open questions for the owner
+
+1. The old chat had things the extension does not: the studio's own tools shown
+   as cards (open a run, point at an op), starters, "what a turn changed" with
+   undo. Keep them inside Claude Code's panel, or drop them?
+2. A light theme: keep (GitHub Light for code), or dark only for now?
+3. The inspector: secondary side bar beside Claude Code, or the panel?
