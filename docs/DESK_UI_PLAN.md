@@ -151,8 +151,20 @@ light theme, and what the old studio chat's extras become.
   added and removed in the tab and the header; Ctrl+3 goes to Claude Code (two
   editor groups only); done steps quieter; the Picture's small words about
   11 px on screen.
+- Phase 8, begun 2026-12-08. The owner looked at three proposals and 29 of the
+  world's themes (their own files, coloured by the app's engine;
+  `backend/examples/theme_samples.rs`) and chose Tokyo Night: the code theme
+  is `backend/assets/ox-night.json`, Tokyo Night (MIT) with its keywords on
+  the app's lavender, three too-dark colours lifted, every readable colour
+  mixed 6% towards the surface, and its comments as published (the owner:
+  raised to AA they read as variables). This replaces D2 and 3a's "Code" row;
+  function names are Tokyo Night's blue, in code only. The editor's
+  placeholder rules, selection and cursor, the terminal's 16 colours and the
+  JSON tree follow it. The frame: no GitHub colour left in `desk.css`; the
+  neutrals lean violet. Not done: the other themes (golden, platinum, blue),
+  the canvas, the Picture, charts, one scale for type, radius and spacing.
 - Still open: several Claude Code sessions open at once; Ubuntu not tried;
-  phase 8 (the palette), phase 9 (the Rust review); not released.
+  the rest of phase 8, phase 9 (the Rust review); not released.
 
 ### 3a. The palette (decided 2026-12-08)
 
@@ -164,7 +176,7 @@ light theme, and what the old studio chat's extras become.
 | Text | `#e6e9ee`, secondary `#b4bdc8`, faint `#8f99a6` |
 | Accent (the only one) | lavender `#a48ff7`: selection, focus, running, links, file chips, the send button |
 | States only | green `#7ee2a8`, red `#ff8e8e`, amber `#ffb86b` |
-| Code | GitHub Dark, unchanged |
+| Code | `ox-night`: Tokyo Night, lavender keywords, dimmed 6% (phase 8) |
 
 No blue in the chrome. A new part takes its colour from this table.
 
