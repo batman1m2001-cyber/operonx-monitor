@@ -229,6 +229,33 @@ replaces the frame.
 Done when: the owner works a day in it with VS Code's habits and reports no key
 that did something else.
 
+
+### Phase 7: every kind of file, light (the owner, 2026-12-08)
+
+Asked for while phase 4 was under way: more kinds of file will need colours or
+a view of their own, and the work is to be done in Rust so that showing a file
+stays as light as possible (VS Code is heavy; this app must not be).
+
+- [ ] Rule: a file is read, parsed and cut to what is on screen by the backend
+      (Rust); the page only draws rows it is given. No parser library in the page.
+- [ ] Colours from Rust: the TextMate grammars run in the backend (`syntect`,
+      the same grammars and GitHub Dark), tokens sent per visible range and
+      cached per file version; the page's wasm tokenizer (phase 3) is removed
+      once this is as fast while typing. Measure both before switching.
+- [ ] More grammars: TOML, Jinja, `.env`, CSV, log, diff, Makefile, Dockerfile,
+      C/C++, Java, PHP, Ruby, Lua, Kotlin, Swift (those VS Code ships).
+- [ ] Markdown: a rendered view beside the source (`pulldown-cmark`), code
+      blocks coloured by the same grammars, the two scrolling together.
+- [ ] Excel and CSV: a grid (`calamine` for .xlsx/.xls/.ods), sheets as tabs,
+      rows sent by window so a large sheet opens at once; read-only first.
+- [ ] JSON and JSONL: a folding tree for large files, rows by window.
+- [ ] Images, SVG and PDF: a viewer (size, zoom); notebooks (.ipynb) read-only.
+- [ ] Large and binary files: a file over a few MB opens by window, never whole;
+      a binary file says what it is instead of showing noise.
+- [ ] Budgets, measured: a 10 MB file or a 100,000-row sheet shows its first
+      screen in under 200 ms; opening a file adds no more than a few MB to the
+      page's memory.
+
 ## 7. Risks
 
 - **A custom title bar on Linux.** Window dragging and resizing without
