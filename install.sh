@@ -1,8 +1,8 @@
 #!/usr/bin/env sh
-# Install (or upgrade, after a `git pull`) operonx-studio from this checkout:
-# the `operonx-studio` and `operonx-extract` commands (and `operonx-lint`,
-# `operonx-new`: old names of core's `operonx lint` and `operonx init`), in
-# an environment of their own.
+# Install (or upgrade, after a `git pull`) the project tooling from this
+# checkout: `operonx-extract` (and `operonx-lint`, `operonx-new`: old names of
+# core's `operonx lint` and `operonx init`), in an environment of their own.
+# The studio itself is the desktop app (operonx-studio-desk), not this.
 #
 #   git clone https://github.com/batman1m2001-cyber/operonx-studio
 #   operonx-studio/install.sh
@@ -18,4 +18,4 @@ else
   python3 -m pip install --upgrade .
 fi
 echo
-echo "installed: run \`operonx-studio\` (or \`operonx studio\` inside a project)"
+echo "installed: \`operonx-extract\`, \`operonx-lint\`, \`operonx-new\`"

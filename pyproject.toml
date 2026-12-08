@@ -1,52 +1,35 @@
-# One installable distribution carrying both halves of the tooling:
+# The project tooling the studio runs inside a project's own Python:
 #
 #   operonx_studio_toolkit   the manifest view (parsed by core), extract, typed source edits
-#   operonx_studio           the app — home screen, per-project daemons, the canvas
+#
+# The studio itself is the desktop app, written in Rust, in its own repository
+# (operonx-studio-desk); it carries a copy of this toolkit. The Python studio
+# that used to live here (`operonx_studio`, the `operonx-studio` command) is gone.
 #
 # The conventions linter and the project template are core's (`operonx lint`,
 # `operonx init`); `operonx-lint` and `operonx-new` are their old names.
-#
-# They ship together because the studio is unusable without the extraction
-# toolkit and the toolkit's main consumer is the studio. Splitting them into
-# two distributions doubled the release surface for no one's benefit.
-#
-# This repo is deliberately separate from operonx itself. The library is
-# what programs import; this is what a person points at a project. The
-# studio never runs inside the project's interpreter — extraction happens
-# in a subprocess under the *project's* venv — so nothing here needs to be
-# installed into the projects it inspects.
 
 [project]
 name = "operonx-studio"
 version = "0.3.0"
-description = "Visual studio and project tooling for operonx — open a project, see the flow."
+description = "Project tooling for operonx: the manifest view, the flow extractor, typed source edits."
 requires-python = ">=3.10"
 dependencies = [
     # the ClickHouse driver: a project whose [tracing] records to ClickHouse
     # is read from there
     "operonx[clickhouse]>=1.51.0",  # `operonx lint` (operonx-lint is its alias); RunFilter(environment=)
     "tomli>=2.0; python_version < '3.11'",
-    "fastapi>=0.100",
-    "uvicorn[standard]>=0.20",
-    "rcssmin>=1.1",
-    # the prompt store (Settings → Prompts): published prompts copied to Postgres
-    "psycopg[binary]>=3.1",
 ]
 
 [project.optional-dependencies]
 dev = [
     "pytest>=8.0",
     "pytest-asyncio>=0.23",
-    "httpx>=0.24",
     "ruff>=0.1",
     "operonx-agents>=0.1.3",  # an agent op's tools in the IR (tests/project/test_extract.py)
 ]
-redis = [
-    "redis>=4.5",
-]
 
 [project.scripts]
-operonx-studio = "operonx_studio.cli:main"
 operonx-lint = "operonx_studio_toolkit.cli:main"
 operonx-extract = "operonx_studio_toolkit.cli:extract_main"
 operonx-new = "operonx_studio_toolkit.cli:new_main"
@@ -56,7 +39,7 @@ requires = ["hatchling"]
 build-backend = "hatchling.build"
 
 [tool.hatch.build.targets.wheel]
-packages = ["operonx_studio_toolkit", "operonx_studio"]
+packages = ["operonx_studio_toolkit"]
 
 [tool.uv.sources]
 operonx = { path = "../Operon", editable = true }
@@ -77,10 +60,6 @@ select = ["E", "F", "I", "W"]
 extend-ignore = ["E712", "F401", "F541", "E501", "E731", "F841"]
 
 [tool.ruff.lint.per-file-ignores]
-# OKLab's own names: l, m, s are the cone responses in every reference.
-"operonx_studio/theme.py" = ["E741"]
 # pytest fixtures shared by import (`from test_assistant import fake`)
 # are "redefined" as parameters by design.
 "tests/**" = ["F811"]
-# one-off measurement scripts, run by hand: terse on purpose
-"scripts/perf/**" = ["E701", "E702", "E722", "E741"]

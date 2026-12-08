@@ -11,9 +11,6 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - uses: astral-sh/setup-uv@v5
-      - uses: actions/setup-node@v4
-        with:
-          node-version: "22"
       # pyproject's [tool.uv.sources] points operonx at a sibling ../Operon
       # checkout for local development; the runner has none, so CI takes
       # operonx from PyPI (the version pyproject pins).
@@ -23,8 +20,3 @@ jobs:
           uv run --no-sync pytest -q
       - name: Lint
         run: uv run --no-sync ruff check .
-      - name: JS syntax
-        run: |
-          for f in operonx_studio/static/*.js; do node --check "$f"; done
-      - name: JS tests
-        run: node --test tests/js/*.test.mjs

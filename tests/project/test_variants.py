@@ -180,11 +180,3 @@ def test_the_anchor_walk_never_enters_a_skipped_folder(tmp_path, monkeypatch):
     monkeypatch.setattr(os, "walk", lambda top, *a, **k: ((entered.append(d) or (d, dn, fn)) for d, dn, fn in real(top, *a, **k)))
     assert X._python_files(tmp_path) == [tmp_path / "pkg" / "flow.py"]
     assert not any(".operonx" in d for d in entered)
-
-
-def test_the_canvas_payload_keeps_a_doors_routes(declared):
-    """The menu labels a door "· N routes" from the placed graph."""
-    from operonx_studio.app import _placed
-
-    ir = extract_project(Manifest.load(declared))
-    assert _placed(ir["graphs"][0])["variants"] == ["loud", "quiet"]
