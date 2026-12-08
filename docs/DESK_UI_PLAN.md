@@ -198,16 +198,14 @@ light theme, and what the old studio chat's extras become.
      was still going when the session was handed over. When green, its
      `remote-linux-x86_64` artifact is the server program for item 1. A CI run
      takes about 12 minutes.
-  1. **SSH, one check owed.** With the server's ssh session frozen, the
-     server program did not end at its 90 s heartbeat (found on
-     `educa-backend`). `14d8baa` adds a watchdog on plain threads that ends the
-     process; right on Windows, not yet tried on Linux. To try: download the
-     `remote-linux-x86_64` artifact of the newest green CI run, connect with
-     `OPERONX_STUDIO_PAYLOADS` set to its folder, then on the server
-     `kill -STOP` the program's parent `sshd` and see the program gone within
-     about 100 s. Left on that server for this: `~/.operonx/desk/1.0.0-*` and
-     `/tmp/ox-hello`; remove both when done. The owner's rule: nothing heavy
-     on the servers.
+  1. **SSH: checked on Linux, 2026-12-08 21:00 (`educa-backend`), works.**
+     With the session's own `sshd` frozen (`kill -STOP`), the server program
+     ended at 90 s, its `--heartbeat`: state `Z`, no file open, port and
+     memory free. It stays a zombie only until its parent can reap it (the
+     frozen `sshd`); `kill -CONT` and it was gone. An earlier "still running"
+     was the check's mistake: `kill -0` counts a zombie. Left on the server:
+     nothing (`~/.operonx/desk`, `/tmp/ox-hello`, the recents line and the
+     picture cache of the test removed; the owner's own `~/.operonx` kept).
   2. **CI.** The Linux server program is built after the whole app; a job of
      its own would give the artifact sooner. A push cancels the run before
      it, so push once and wait. This machine has no `node`: the frontend
