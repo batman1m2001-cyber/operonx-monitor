@@ -184,9 +184,47 @@ light theme, and what the old studio chat's extras become.
   the studio writes there and each name's limit, swept a minute after start
   and daily; a test fails when code writes a name with no rule. The picture
   cache is one file a project, written over.
-- Still open: several Claude Code sessions open at once; Ubuntu not tried;
-  phase 9 (the Rust review) under way as `docs/RUST_AUDIT.md` in the app's
-  repository; the plan's own move to the app's repository; not released.
+- Handoff, end of 2026-12-08 (the owner moves the session to Opus). Read
+  this first. App repository: `Work/operonx-studio-desk` locally, named
+  `operonx-studio` on GitHub, main at `319ac4a`. This repository:
+  `Work/operonx-studio` locally, `operonx-monitor` on GitHub.
+  What is left, in the order to take it:
+  1. **SSH, one check owed.** With the server's ssh session frozen, the
+     server program did not end at its 90 s heartbeat (found on
+     `educa-backend`). `14d8baa` adds a watchdog on plain threads that ends the
+     process; right on Windows, not yet tried on Linux. To try: download the
+     `remote-linux-x86_64` artifact of the newest green CI run, connect with
+     `OPERONX_STUDIO_PAYLOADS` set to its folder, then on the server
+     `kill -STOP` the program's parent `sshd` and see the program gone within
+     about 100 s. Left on that server for this: `~/.operonx/desk/1.0.0-*` and
+     `/tmp/ox-hello`; remove both when done. The owner's rule: nothing heavy
+     on the servers.
+  2. **CI.** The Linux server program is built after the whole app (about 40
+     minutes to the artifact). Give it a job of its own. This machine has no
+     `node`: the frontend tests run in CI only.
+  3. **Phase 9.** The audit is written: `docs/RUST_AUDIT.md` in the app's
+     repository (0 critical, 6 high, 16 medium, 11 low; nothing reproduced,
+     three marked not confirmed). No fix made. The owner picks; the first five
+     are in its summary (release builds abort on any panic; a blocking
+     `taskkill` on a Tokio worker when a turn is stopped; `extracting` not
+     cancel-safe; a remote connect holding the sessions lock for minutes; the
+     2 MB body limit under the 5 MB image and 4 MB file limits).
+  4. **Phase 10.** Research done: `docs/CLAUDE_CODE_FEATURES.md` in the app's
+     repository (the official docs, 25 sections, and section 26, what a real
+     2.1.336 run sends). The owner's words: not only the agent map; manual
+     `/compact`, auto-compact, the limits left per window always in view, and
+     Claude Code's own `/` commands typed as in the CLI; make it convenient.
+     Next: fold the inventory into this phase's table, then a sample page of
+     the whole panel for the owner, before any code in the app.
+  5. **Phase 8, the rest.** Charts seen with real data; one spacing scale.
+  6. **Housekeeping.** The local folders' rename (the owner: later); this
+     plan and `docs/desk-ui/` move to the app's repository; the names inside
+     this repository (`pyproject.toml`, README, `install.sh`) still say
+     `operonx-studio`; `ruff` finds 13 errors in old scripts under `docs/` and
+     `.claude/`; `operonx studio` in the operonx library used to start the
+     Python studio and has not been looked at.
+  7. Several Claude Code sessions at once; Ubuntu not tried; not released (no
+     version or tag until the owner asks).
 
 ### 3a. The palette (decided 2026-12-08)
 
