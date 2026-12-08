@@ -438,6 +438,36 @@ report opens with a summary of the most important findings, in order.
 - [ ] The audit, as a report for the owner.
 - [ ] The fixes the owner picks from it, each measured where it touches speed.
 
+### Phase 10: Claude Code's panel, designed for what Claude Code does (the owner, 2026-12-08)
+
+The panel was drawn for a chat: a question, an answer, a list of steps.
+Claude Code does more than that, and the panel hides or flattens most of it.
+VS Code's own panel is not the model to copy here: the owner finds several of
+its choices poor. This phase designs the panel from Claude Code's features.
+
+What Claude Code does, and what the panel shows today (read from
+`assistant_relay.rs` and `assistant.js`, 2026-12-08):
+
+| Claude Code | Today | To design |
+|---|---|---|
+| Sub-agents (the Agent/Task tool), several at once, each with its own steps | One step, "Delegated"; the inner steps are dropped (`translate`, `parent_tool_use_id`) | An agent map: the main thread and each sub-agent as a lane, what each is doing now, time and tokens, open one to read its steps |
+| The to-do list (TodoWrite) | One step, "Planned" | A checklist that stays in view while the turn runs |
+| Plan mode: a plan, then approve or keep planning | The mode exists; the plan is text in the timeline | The plan as its own card with Approve / Keep planning |
+| Questions to the person (AskUserQuestion) | Not drawn as choices | The options as buttons, the answer sent back |
+| Background commands and their output | Steps only | A strip of what is still running, with Stop |
+| Permission prompts with a diff | Done | Keep |
+| Thinking | Folded into the activity row | Keep, quieter |
+| Slash commands, skills, MCP servers, hooks | `/new`, `/sessions`, `/save` of the app's own; the CLI's are not listed | The CLI's own commands and skills in the `/` menu; MCP servers and their state in one place |
+| Context, compaction, usage and limits | The ring and its card | Keep |
+| Checkpoints and rewind | Not there | Rewind to before a message, files and conversation |
+| Sessions: resume, several at once | One at a time | Several sessions, each a tab |
+
+- [ ] A sample page of the new panel for the owner (the agent map first),
+      before any code in the app changes.
+- [ ] The relay passes sub-agents' events on, each tied to its parent step,
+      bounded (a sub-agent's steps by window, as every long list here).
+- [ ] The parts above, one at a time, each tried with Sonnet.
+
 ## 7. Risks
 
 - **A custom title bar on Linux.** Window dragging and resizing without
