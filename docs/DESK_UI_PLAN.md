@@ -121,12 +121,16 @@ light theme, and what the old studio chat's extras become.
   scrolls to its end); notebooks to read; 47 grammars (TOML and Jinja added).
   Measured in a debug build: a 100,000-row CSV's first window 233 ms, later
   windows 4 to 20 ms. Not done: the JSON tree; budgets on a release build.
-- Colours from Rust (`syntect`): **not adopted, for the owner to confirm.**
-  `syntect` reads Sublime syntaxes, not VS Code's TextMate grammars, so the
-  colours would stop matching VS Code, which is what phase 3 was for; and
-  Monaco asks for a line's tokens synchronously while typing, which a call to
-  the backend cannot answer. The page's tokenizer is the one VS Code itself
-  runs (vscode-textmate + a 470 KB wasm), loaded when a file is first opened.
+- Colours from Rust: measured 2026-12-08 on a 50,000-line Python file (2 MB),
+  same grammar (MagicPython) and theme. In the page (vscode-textmate + onig
+  wasm, headless Edge): first paint 112 ms, one edit 31 ms, the whole file
+  3.4 s (about 15,000 lines/s), done in slices on the page's thread. Native
+  Rust (`irosashi` 0.4.0, a port that states byte-identical output to
+  vscode-textmate; needs Rust 1.94, built here with 1.93 and
+  `--ignore-rust-version`): the whole file 1.18 s (about 42,000 lines/s), same
+  colours on the lines compared. `syntect` is out: it does not read VS Code's
+  grammars. Open: how the editor takes tokens from the backend (it asks for a
+  line's tokens synchronously while typing) — the owner decides the shape.
 - Since the first status: Sonnet is the default model; "Fix with Claude Code",
   "Add to Chat" (Alt+K), the newest runs in the side bar, Ctrl+Tab, larger
   Picture labels and visible edges are done; plan mode, accept, reject and
