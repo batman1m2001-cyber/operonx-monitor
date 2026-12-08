@@ -13,8 +13,8 @@ its last version is 0.3.0 in this repository's history.
 - `operonx_studio_toolkit/`: what runs inside a project's own Python. It reads
   the project's manifest, extracts its flows as the picture the studio draws,
   and makes typed edits to source. The desktop app carries a copy of it.
-- `docs/`: the studio's plans and design notes (`docs/DESK_UI_PLAN.md` is the
-  current interface plan).
+- `docs/`: the studio's plans and design notes. The desktop app's interface
+  plan (`docs/DESK_UI_PLAN.md`) is in the app's repository, `operonx-studio`.
 
 ## Commands
 
