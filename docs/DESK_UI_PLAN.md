@@ -214,8 +214,9 @@ light theme, and what the old studio chat's extras become.
      2.1.336 run sends). The owner's words: not only the agent map; manual
      `/compact`, auto-compact, the limits left per window always in view, and
      Claude Code's own `/` commands typed as in the CLI; make it convenient.
-     Next: fold the inventory into this phase's table, then a sample page of
-     the whole panel for the owner, before any code in the app.
+     Done since: the mock, approved by the owner
+     (`docs/desk-ui/phase10/assistant-mock.png`), and phase 10 rewritten
+     around it with its sixteen parts and the order of work. Next: the relay.
   5. **Phase 8, the rest.** Charts seen with real data; one spacing scale.
   6. **Housekeeping.** The local folders' rename (the owner: later); this
      plan and `docs/desk-ui/` move to the app's repository; the names inside
@@ -480,31 +481,74 @@ report opens with a summary of the most important findings, in order.
 
 The panel was drawn for a chat: a question, an answer, a list of steps.
 Claude Code does more than that, and the panel hides or flattens most of it.
-VS Code's own panel is not the model to copy here: the owner finds several of
-its choices poor. This phase designs the panel from Claude Code's features.
+VS Code's own panel is not the model to copy: the owner finds several of its
+choices poor. This phase rebuilds the panel around Claude Code's features.
+The owner's words: not only the agent map; `/compact` and auto-compact; the
+limits left per window; Claude Code's own `/` commands typed as in the CLI;
+"make it convenient and optimal".
 
-What Claude Code does, and what the panel shows today (read from
-`assistant_relay.rs` and `assistant.js`, 2026-12-08):
+**The design to build is the mock the owner approved on 2026-12-08.** Open it
+before writing any of this phase, and again when a part is done, and compare:
 
-| Claude Code | Today | To design |
-|---|---|---|
-| Sub-agents (the Agent/Task tool), several at once, each with its own steps | One step, "Delegated"; the inner steps are dropped (`translate`, `parent_tool_use_id`) | An agent map: the main thread and each sub-agent as a lane, what each is doing now, time and tokens, open one to read its steps |
-| The to-do list (TodoWrite) | One step, "Planned" | A checklist that stays in view while the turn runs |
-| Plan mode: a plan, then approve or keep planning | The mode exists; the plan is text in the timeline | The plan as its own card with Approve / Keep planning |
-| Questions to the person (AskUserQuestion) | Not drawn as choices | The options as buttons, the answer sent back |
-| Background commands and their output | Steps only | A strip of what is still running, with Stop |
-| Permission prompts with a diff | Done | Keep |
-| Thinking | Folded into the activity row | Keep, quieter |
-| Slash commands, skills, MCP servers, hooks | `/new`, `/sessions`, `/save` of the app's own; the CLI's are not listed | The CLI's own commands and skills in the `/` menu; MCP servers and their state in one place |
-| Context, compaction, usage and limits | The ring and its card | Keep |
-| Checkpoints and rewind | Not there | Rewind to before a message, files and conversation |
-| Sessions: resume, several at once | One at a time | Several sessions, each a tab |
+![The panel in three states](desk-ui/phase10/assistant-mock.png)
 
-- [ ] A sample page of the new panel for the owner (the agent map first),
-      before any code in the app changes.
-- [ ] The relay passes sub-agents' events on, each tied to its parent step,
-      bounded (a sub-agent's steps by window, as every long list here).
-- [ ] The parts above, one at a time, each tried with Sonnet.
+- The page itself: `docs/desk-ui/phase10/assistant-mock.html` (static; its
+  CSS holds the measures and colours to copy).
+- One state each: [A, a turn running](desk-ui/phase10/assistant-mock-a.png),
+  [B, Claude asks](desk-ui/phase10/assistant-mock-b.png),
+  [C, commands and usage](desk-ui/phase10/assistant-mock-c.png).
+- What Claude Code sends, field by field: `docs/CLAUDE_CODE_FEATURES.md` in the
+  app's repository (section 26 is a real run of 2.1.336; trust it over the
+  docs where they differ).
+
+The parts, each with where its data comes from. "Today" was read from
+`assistant_relay.rs` and `assistant.js` on 2026-12-08.
+
+| # | Part (state in the mock) | Data from Claude Code | Today |
+|---|---|---|---|
+| 1 | Limits strip under the header, always there: 5-hour, week, the model's week, context (A, B, C) | `rate_limit_event.rate_limit_info.unifiedWindows`; context from `result.usage` | Hidden in a card behind the ring; a nudge from 80% |
+| 2 | Sessions as tabs with a state dot and lines added/removed (A) | The app's own sessions; one CLI process each | One session at a time |
+| 3 | To-do checklist that stays in view while the turn runs (A) | `TodoWrite` input, or `tool_use_result.newTodos` (`content`, `status`, `activeForm`) | One step, "Planned" |
+| 4 | Agent map: the main thread and each sub-agent as a lane with its type, what it does now, tokens, time, background mark; open a lane to read its steps (A) | `system/task_started`, `task_progress`, `task_updated`, `task_notification`; inner messages by `parent_tool_use_id` with `--forward-subagent-text`; the tool is named `Agent` | One step, "Delegated" (only `Task` is labelled); inner steps dropped in `translate` |
+| 5 | Running behind: background commands and monitors with Output and Stop (A) | `Bash` with `run_in_background`, `Monitor`, `task_started` with `is_backgrounded` | Steps only |
+| 6 | A line while the API is retried (A) | `system/api_retry` (`attempt`, `max_retries`, `retry_delay_ms`) | Nothing: the panel looks stuck |
+| 7 | The plan as a card: Approve, Approve and auto-accept edits, Keep planning (B) | `ExitPlanMode` through the permission prompt | Text in the timeline |
+| 8 | Claude's questions as buttons, with "Other…" (B) | `AskUserQuestion` (`questions`, `options`, `multiSelect`) through the permission prompt | Not drawn as choices |
+| 9 | Permission prompts with a diff (B) | The permission prompt tool | Done: keep |
+| 10 | Rewind to before a message: files and conversation (B) | File checkpointing; see section 10 of the inventory | Not there |
+| 11 | Compaction: a line when it happens, by whom (B); Compact now, Compact with instructions, auto-compact Off / Auto / at N tokens (C) | `system/compact_boundary` (`trigger`, `pre_tokens`, `post_tokens`); `/compact [instructions]` as the prompt; `--autocompact` | The line for an automatic one; "Save & start fresh" only |
+| 12 | The `/` menu in groups: Claude Code's commands, skills and project commands, the studio's own; typed and filtered as in the CLI (C) | `system/init`: `slash_commands`, `skills`, `plugins`; a command is sent as the prompt (`/context`, `/compact`, `/usage`, `/cost` tried and working in `-p`) | Three commands of the app's own |
+| 13 | Plan limits card: every window with percent and reset time (C) | As part 1; `/usage` gives the model family's week too | The card exists; fewer windows |
+| 14 | Context by category (C) | `/context` (a markdown table in an `assistant` message with `local_command_source`) | The ring: one number |
+| 15 | MCP servers with state and Sign in (C) | `system/init.mcp_servers` (`status`: `connected`, `needs-auth`, `pending`) | Not shown |
+| 16 | The composer's foot: mode, model, effort; Stop while running; a message typed while running is queued or steers (A, B, C) | `permissionMode`; the interrupt capabilities in `init.capabilities` | Mode, model, effort and queue exist: restyle |
+
+Rules for this phase:
+
+- Rust does the work: the relay parses, keeps each list by window and sends
+  the page only what it draws. A sub-agent's steps are fetched when its lane
+  is opened, not streamed to a closed lane.
+- Nothing is guessed: a part whose event the CLI did not send is not drawn.
+- Every part is tried for real with Sonnet (never Fable), in ask, auto and
+  plan modes where they differ.
+- The colours and sizes are the app's variables; the mock's hex values are
+  the same palette written out.
+
+Order of work, one part done and shown before the next:
+
+- [x] The research: `docs/CLAUDE_CODE_FEATURES.md` (app's repository).
+- [x] The mock, seen and approved by the owner (2026-12-08).
+- [ ] The relay: pass on `task_*`, `rate_limit_event`, `api_retry`,
+      `compact_boundary`, `init`'s lists and to-dos as typed events; label
+      `Agent`; keep sub-agents' inner steps, bounded. Tests from the captured
+      run.
+- [ ] Parts 1, 6 and 13: the limits strip, the retry line, the limits card.
+- [ ] Parts 3, 4 and 5: to-dos, the agent map, running behind.
+- [ ] Parts 7 and 8: the plan card and questions.
+- [ ] Parts 11, 12, 14 and 15: compaction, the `/` menu, context, MCP.
+- [ ] Part 2: several sessions as tabs.
+- [ ] Part 10: rewind.
+- [ ] The old code paths these replace are removed.
 
 ## 7. Risks
 
