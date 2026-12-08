@@ -189,6 +189,13 @@ light theme, and what the old studio chat's extras become.
   `operonx-studio` on GitHub, main at `319ac4a`. This repository:
   `Work/operonx-studio` locally, `operonx-monitor` on GitHub.
   What is left, in the order to take it:
+  0. **CI is red on Ubuntu, first thing.** Run 48040673145 (`319ac4a`): the
+     step "Backend tests" failed on `ubuntu-22.04`; the 208 tests pass on
+     Windows here. The log was not readable while the Windows job still ran
+     (`gh run view 48040673145 --log-failed`). The run before it that reached
+     the end on Ubuntu was `5492f45`, green; changed since: the theme tint in
+     `tokens.rs`, the watchdog in `main.rs`, the log lines in `remote.rs`. No
+     Linux server program exists for the newest code until this is green.
   1. **SSH, one check owed.** With the server's ssh session frozen, the
      server program did not end at its 90 s heartbeat (found on
      `educa-backend`). `14d8baa` adds a watchdog on plain threads that ends the
