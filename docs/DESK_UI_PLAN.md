@@ -115,15 +115,25 @@ light theme, and what the old studio chat's extras become.
 - Phase 6, panel and keys: the panel is under every screen; Ctrl+B, Ctrl+J,
   Ctrl+Alt+B, Ctrl+\, Ctrl+W, F1, Ctrl+Shift+E/F/G, Ctrl+P, Ctrl+Shift+P work.
   Not done: Output and Runs tabs in the panel, Ctrl+Tab, Ctrl+1/2/3, Ctrl+K chords.
-- Phase 7: begun. Done: sheets (.xlsx/.xls/.ods) and CSV/TSV as a grid with
-  rows sent by window, markdown preview, images and PDF, all parsed in Rust
-  (`views.rs`); 45 grammars. A 100,000-row CSV (6.4 MB): first window 233 ms,
-  later windows 4 to 20 ms, in a debug build. Not done: colours from Rust
-  (`syntect`) in place of the page's wasm tokenizer, TOML/Jinja grammars, the
-  JSON tree, notebooks, files opened by window, budgets measured on a release build.
+- Phase 7: most of it. Done, all parsed in Rust (`views.rs`): sheets
+  (.xlsx/.xls/.ods) and CSV/TSV as a grid by window; markdown preview; images
+  and PDF; a file of any size read-only by window (a 25 MB, 400,000-line log
+  scrolls to its end); notebooks to read; 47 grammars (TOML and Jinja added).
+  Measured in a debug build: a 100,000-row CSV's first window 233 ms, later
+  windows 4 to 20 ms. Not done: the JSON tree; budgets on a release build.
+- Colours from Rust (`syntect`): **not adopted, for the owner to confirm.**
+  `syntect` reads Sublime syntaxes, not VS Code's TextMate grammars, so the
+  colours would stop matching VS Code, which is what phase 3 was for; and
+  Monaco asks for a line's tokens synchronously while typing, which a call to
+  the backend cannot answer. The page's tokenizer is the one VS Code itself
+  runs (vscode-textmate + a 470 KB wasm), loaded when a file is first opened.
 - Since the first status: Sonnet is the default model; "Fix with Claude Code",
   "Add to Chat" (Alt+K), the newest runs in the side bar, Ctrl+Tab, larger
-  Picture labels are done.
+  Picture labels and visible edges are done; plan mode, accept, reject and
+  deny were each tried for real with Sonnet.
+- Still open: a Claude Code session as an editor tab, lines added/removed in
+  its header; Output and Runs tabs in the panel, Ctrl+1/2/3; Ubuntu not tried;
+  not released.
 
 ### 3a. The palette (decided 2026-12-08)
 
