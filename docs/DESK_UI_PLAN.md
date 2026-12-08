@@ -115,7 +115,15 @@ light theme, and what the old studio chat's extras become.
 - Phase 6, panel and keys: the panel is under every screen; Ctrl+B, Ctrl+J,
   Ctrl+Alt+B, Ctrl+\, Ctrl+W, F1, Ctrl+Shift+E/F/G, Ctrl+P, Ctrl+Shift+P work.
   Not done: Output and Runs tabs in the panel, Ctrl+Tab, Ctrl+1/2/3, Ctrl+K chords.
-- Phase 7: not started.
+- Phase 7: begun. Done: sheets (.xlsx/.xls/.ods) and CSV/TSV as a grid with
+  rows sent by window, markdown preview, images and PDF, all parsed in Rust
+  (`views.rs`); 45 grammars. A 100,000-row CSV (6.4 MB): first window 233 ms,
+  later windows 4 to 20 ms, in a debug build. Not done: colours from Rust
+  (`syntect`) in place of the page's wasm tokenizer, TOML/Jinja grammars, the
+  JSON tree, notebooks, files opened by window, budgets measured on a release build.
+- Since the first status: Sonnet is the default model; "Fix with Claude Code",
+  "Add to Chat" (Alt+K), the newest runs in the side bar, Ctrl+Tab, larger
+  Picture labels are done.
 
 ### 3a. The palette (decided 2026-12-08)
 
