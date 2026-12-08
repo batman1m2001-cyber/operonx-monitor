@@ -94,6 +94,43 @@ light theme, and what the old studio chat's extras become.
 
 ## 6. Phases
 
+### Status, 2026-12-08 (operonx-studio-desk main, not yet released)
+
+- Phase 1, title bar: done. The window has no system frame; menus, window
+  buttons and dragging are the page's (`POST /api/desk/command`). Checked in the
+  real app on Windows; not yet on Ubuntu.
+- Phase 2, the frame: done (`frontend/workbench.js`, `workbench.css`). Not done:
+  a second editor group beyond "canvas beside the code".
+- Phase 3, explorer and editor: done. TextMate grammars (26, from VS Code) with
+  GitHub Dark, Consolas 14/19, minimap, codicon chevrons, file marks. Search and
+  Source Control are the code screen's own views, moved into the side bar.
+- Phase 4, Claude Code: the core is done: permission modes (ask, auto, plan),
+  the CLI's permission prompts answered in the page (diff, Accept / Accept all /
+  Reject, Allow / Deny), `@` files, the conversation as a plain timeline.
+  Not done: a session as an editor tab, lines added/removed in the header,
+  "Fix with Claude Code", "Add to Chat", removing the old code paths.
+- Phase 5, views as tabs: every screen opens as a tab and none replaces the
+  frame; Flows is a side bar view. Not done: Runs/Monitor/Data side views with
+  their own lists (they are link lists now), the Picture's legibility.
+- Phase 6, panel and keys: the panel is under every screen; Ctrl+B, Ctrl+J,
+  Ctrl+Alt+B, Ctrl+\, Ctrl+W, F1, Ctrl+Shift+E/F/G, Ctrl+P, Ctrl+Shift+P work.
+  Not done: Output and Runs tabs in the panel, Ctrl+Tab, Ctrl+1/2/3, Ctrl+K chords.
+- Phase 7: not started.
+
+### 3a. The palette (decided 2026-12-08)
+
+| Part | Colour |
+|---|---|
+| Window | `#0f0d16`, with the two violet glows |
+| Panes (side bars, panel) | `rgba(24,21,33,.72)` glass, line `rgba(255,255,255,.07)` |
+| Editor and tabs | `#14121c`; the active tab has a 1 px lavender top line |
+| Text | `#e6e9ee`, secondary `#b4bdc8`, faint `#8f99a6` |
+| Accent (the only one) | lavender `#a48ff7`: selection, focus, running, links, file chips, the send button |
+| States only | green `#7ee2a8`, red `#ff8e8e`, amber `#ffb86b` |
+| Code | GitHub Dark, unchanged |
+
+No blue in the chrome. A new part takes its colour from this table.
+
 ### Phase 1: the title bar
 
 - [ ] The window has no system decorations (`decorations(false)` in
