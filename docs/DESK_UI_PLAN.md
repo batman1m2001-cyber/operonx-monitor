@@ -252,6 +252,13 @@ extension has that the studio's chat lacks.
 Done when: the owner does a real change in a project (ask, review the diff,
 accept, run it) without leaving the app or missing something the extension has.
 
+**Rule (the owner, 2026-12-08): it is Claude Code, on this project.** What
+runs in the panel is the same Claude Code a person has in VS Code, started in
+the project's folder: the same settings, `CLAUDE.md`, skills, commands, hooks,
+MCP servers, permission rules and sessions, and nothing of it switched off or
+narrowed by the studio. What the studio adds for operonx (its tools, its
+knowledge) comes after, and only as additions.
+
 ### Phase 5: the studio's views as tabs
 
 - [ ] Side bar views: Flows (flows, services, jobs: today's flow rail), Runs
@@ -314,6 +321,32 @@ stays as light as possible (VS Code is heavy; this app must not be).
 - [ ] Budgets, measured: a 10 MB file or a 100,000-row sheet shows its first
       screen in under 200 ms; opening a file adds no more than a few MB to the
       page's memory.
+
+### Phase 8: one palette, lavender, for the whole app (the owner, 2026-12-08)
+
+The code is coloured with GitHub Dark (blue strings, blue constants) inside a
+lavender frame: two palettes side by side. This phase designs the colours of
+every part as one system, code included, and replaces decision D2.
+
+- [ ] A code theme of the studio's own, built on the lavender accent: the
+      roles (keyword, string, constant, function, type, comment, tag, key)
+      each get a colour chosen for the window's surface `#14121c`, contrast
+      checked (WCAG AA for text), none of them the chrome's blue. The backend
+      holds the theme (`backend/assets`), so the editor, the markdown preview,
+      the notebook view and Claude Code's diffs all take it from one place.
+- [ ] The same roles for the other themes the studio has (golden, platinum,
+      blue: the `studio-theme` skill): the code theme follows the theme chosen.
+- [ ] A pass over every surface with the palette table (3a): title bar, side
+      bars, tabs, panel, status bar, menus, the canvas (ops, edges, doors), the
+      Picture, runs and monitor (charts, status marks), grids, Claude Code's
+      timeline, dialogs, the home screen. Every colour is a variable; a hex
+      value in a rule is a defect.
+- [ ] States the same everywhere: hover, focus, selected, running, failed,
+      disabled; one focus ring; one radius and one spacing scale.
+- [ ] Type: the code font and the interface font, their sizes and weights, as
+      a short scale used by every part.
+- [ ] Shown to the owner as a page of samples (code in five languages, every
+      part's states) before any of it replaces what is there.
 
 ## 7. Risks
 
