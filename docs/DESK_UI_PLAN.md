@@ -101,8 +101,8 @@ light theme, and what the old studio chat's extras become.
   real app on Windows; not yet on Ubuntu.
 - Phase 2, the frame: done (`frontend/workbench.js`, `workbench.css`). Not done:
   a second editor group beyond "canvas beside the code".
-- Phase 3, explorer and editor: done. TextMate grammars (26, from VS Code) with
-  GitHub Dark, Consolas 14/19, minimap, codicon chevrons, file marks. Search and
+- Phase 3, explorer and editor: done. Colours computed by the backend (see
+  phase 7), Consolas 14/19, minimap, codicon chevrons, file marks. Search and
   Source Control are the code screen's own views, moved into the side bar.
 - Phase 4, Claude Code: the core is done: permission modes (ask, auto, plan),
   the CLI's permission prompts answered in the page (diff, Accept / Accept all /
@@ -118,9 +118,9 @@ light theme, and what the old studio chat's extras become.
 - Phase 7: most of it. Done, all parsed in Rust (`views.rs`): sheets
   (.xlsx/.xls/.ods) and CSV/TSV as a grid by window; markdown preview; images
   and PDF; a file of any size read-only by window (a 25 MB, 400,000-line log
-  scrolls to its end); notebooks to read; 47 grammars (TOML and Jinja added).
-  Measured in a debug build: a 100,000-row CSV's first window 233 ms, later
-  windows 4 to 20 ms. Not done: the JSON tree; budgets on a release build.
+  scrolls to its end); notebooks to read. Measured in a debug build: a
+  100,000-row CSV's first window 233 ms, later windows 4 to 20 ms. Not done:
+  the JSON tree; budgets on a release build.
 - Colours from Rust: measured 2026-12-08 on a 50,000-line Python file (2 MB),
   same grammar (MagicPython) and theme. In the page (vscode-textmate + onig
   wasm, headless Edge): first paint 112 ms, one edit 31 ms, the whole file
@@ -129,8 +129,15 @@ light theme, and what the old studio chat's extras become.
   vscode-textmate; needs Rust 1.94, built here with 1.93 and
   `--ignore-rust-version`): the whole file 1.18 s (about 42,000 lines/s), same
   colours on the lines compared. `syntect` is out: it does not read VS Code's
-  grammars. Open: how the editor takes tokens from the backend (it asks for a
-  line's tokens synchronously while typing) — the owner decides the shape.
+  grammars. **Done 2026-12-08** (`tokens.rs`, `tokens.js`): the editor takes
+  the backend's colours as semantic tokens for the lines on screen; Monaco's
+  own tokenizer is the placeholder underneath; the page's wasm is removed.
+  Release build, 50,000 lines: typing to the right colour 17 to 42 ms.
+- Layout, 2026-12-08: Claude Code alone in the secondary side bar; Details
+  (what is picked on a canvas) a section at the foot of the side bar; Play a
+  tab of the bottom panel. Claude Code runs as in VS Code (no ban on `src/`,
+  the person's MCP servers, commands asked), tried with Sonnet in ask and
+  auto modes.
 - Since the first status: Sonnet is the default model; "Fix with Claude Code",
   "Add to Chat" (Alt+K), the newest runs in the side bar, Ctrl+Tab, larger
   Picture labels and visible edges are done; plan mode, accept, reject and
@@ -304,10 +311,9 @@ stays as light as possible (VS Code is heavy; this app must not be).
 
 - [ ] Rule: a file is read, parsed and cut to what is on screen by the backend
       (Rust); the page only draws rows it is given. No parser library in the page.
-- [ ] Colours from Rust: the TextMate grammars run in the backend (`syntect`,
-      the same grammars and GitHub Dark), tokens sent per visible range and
-      cached per file version; the page's wasm tokenizer (phase 3) is removed
-      once this is as fast while typing. Measure both before switching.
+- [x] Colours from Rust: the TextMate grammars run in the backend (`irosashi`,
+      VS Code's grammars and GitHub Dark), tokens sent per visible range and
+      kept per line; the page's wasm tokenizer is removed (measured first).
 - [ ] More grammars: TOML, Jinja, `.env`, CSV, log, diff, Makefile, Dockerfile,
       C/C++, Java, PHP, Ruby, Lua, Kotlin, Swift (those VS Code ships).
 - [ ] Markdown: a rendered view beside the source (`pulldown-cmark`), code
