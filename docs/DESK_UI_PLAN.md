@@ -186,16 +186,18 @@ light theme, and what the old studio chat's extras become.
   cache is one file a project, written over.
 - Handoff, end of 2026-12-08 (the owner moves the session to Opus). Read
   this first. App repository: `Work/operonx-studio-desk` locally, named
-  `operonx-studio` on GitHub, main at `319ac4a`. This repository:
+  `operonx-studio` on GitHub, main at `0765a15`. This repository:
   `Work/operonx-studio` locally, `operonx-monitor` on GitHub.
   What is left, in the order to take it:
-  0. **CI is red on Ubuntu, first thing.** Run 48040673145 (`319ac4a`): the
-     step "Backend tests" failed on `ubuntu-22.04`; the 208 tests pass on
-     Windows here. The log was not readable while the Windows job still ran
-     (`gh run view 48040673145 --log-failed`). The run before it that reached
-     the end on Ubuntu was `5492f45`, green; changed since: the theme tint in
-     `tokens.rs`, the watchdog in `main.rs`, the log lines in `remote.rs`. No
-     Linux server program exists for the newest code until this is green.
+  0. **CI: check that run 48043946452 (`0765a15`) is green.** The red run
+     was a test that failed by the time of day, not the new code: the
+     insights fixture's runs are dated 2026-12-01, the default retention takes
+     a playground run after 7 days, and the sweep behind the first read
+     sometimes deleted one before the monitor counted it (6 for 7). Fixed in
+     the fixture (`route_tests.rs`: its project keeps runs forever). That run
+     was still going when the session was handed over. When green, its
+     `remote-linux-x86_64` artifact is the server program for item 1. A CI run
+     takes about 12 minutes.
   1. **SSH, one check owed.** With the server's ssh session frozen, the
      server program did not end at its 90 s heartbeat (found on
      `educa-backend`). `14d8baa` adds a watchdog on plain threads that ends the
@@ -206,9 +208,10 @@ light theme, and what the old studio chat's extras become.
      about 100 s. Left on that server for this: `~/.operonx/desk/1.0.0-*` and
      `/tmp/ox-hello`; remove both when done. The owner's rule: nothing heavy
      on the servers.
-  2. **CI.** The Linux server program is built after the whole app (about 40
-     minutes to the artifact). Give it a job of its own. This machine has no
-     `node`: the frontend tests run in CI only.
+  2. **CI.** The Linux server program is built after the whole app; a job of
+     its own would give the artifact sooner. A push cancels the run before
+     it, so push once and wait. This machine has no `node`: the frontend
+     tests run in CI only.
   3. **Phase 9.** The audit is written: `docs/RUST_AUDIT.md` in the app's
      repository (0 critical, 6 high, 16 medium, 11 low; nothing reproduced,
      three marked not confirmed). No fix made. The owner picks; the first five
