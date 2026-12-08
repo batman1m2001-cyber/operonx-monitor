@@ -210,13 +210,25 @@ light theme, and what the old studio chat's extras become.
      its own would give the artifact sooner. A push cancels the run before
      it, so push once and wait. This machine has no `node`: the frontend
      tests run in CI only.
-  3. **Phase 9.** The audit is written: `docs/RUST_AUDIT.md` in the app's
-     repository (0 critical, 6 high, 16 medium, 11 low; nothing reproduced,
-     three marked not confirmed). No fix made. The owner picks; the first five
-     are in its summary (release builds abort on any panic; a blocking
-     `taskkill` on a Tokio worker when a turn is stopped; `extracting` not
-     cancel-safe; a remote connect holding the sessions lock for minutes; the
-     2 MB body limit under the 5 MB image and 4 MB file limits).
+  3. **Phase 9: done.** The audit (`docs/RUST_AUDIT.md` in the app's
+     repository, 33 findings) is fixed but for two: the store's writer task
+     (a flush measured at 0.7-0.9 ms, not worth a thread) and macOS children
+     ending with a crashed parent (needs the Python side). App commits:
+     `1e37bfd` (panics unwind and are logged, limits on every wait and body),
+     `eedcbb0` (246 `.lock().unwrap()` to `locked()`, no blocking kill on a
+     worker, cancel-safe extraction, the remote connect off the sessions
+     lock), `aabdf51` (speed, measured with the `perf_*` benches under
+     `--profile perf`: a 4,000-delta answer 157 -> 11 ms, the IR 168 -> 0.17
+     ms, jobs 502 -> 27 ms, a file poll 322 -> 3 ms; `changes_since` one
+     `git diff` and no longer empty on tracked files), `abd3d12` (the
+     conversations searched through FTS5: 394 -> 6 ms over 60,000 messages;
+     accents ignored, "đ" as d, words found by their start), `f902ba0` (the
+     three children outside the Windows job put in it; a test kills a parent
+     as a crash does and sees the child end; a test fails any `spawn()` not
+     contained). The app itself is not in the job: the updater's installer
+     must outlive it. No startup sweep of leftovers: a pid can be reused, so
+     it could kill the wrong process (the owner's call). Not measured: the
+     app against VS Code (start, memory, typing, terminal); the owner may ask.
   4. **Phase 10.** Research done: `docs/CLAUDE_CODE_FEATURES.md` in the app's
      repository (the official docs, 25 sections, and section 26, what a real
      2.1.336 run sends). The owner's words: not only the agent map; manual
@@ -497,8 +509,8 @@ Each finding gives: its severity (Critical, High, Medium, Low), the exact file
 and line, why it is a problem and how it would show, and the fix advised. The
 report opens with a summary of the most important findings, in order.
 
-- [ ] The audit, as a report for the owner.
-- [ ] The fixes the owner picks from it, each measured where it touches speed.
+- [x] The audit, as a report for the owner.
+- [x] The fixes the owner picks from it, each measured where it touches speed.
 
 ### Phase 10: Claude Code's panel, designed for what Claude Code does (the owner, 2026-12-08)
 
