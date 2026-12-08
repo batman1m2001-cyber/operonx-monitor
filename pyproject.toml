@@ -3,14 +3,14 @@
 #   operonx_studio_toolkit   the manifest view (parsed by core), extract, typed source edits
 #
 # The studio itself is the desktop app, written in Rust, in its own repository
-# (operonx-studio-desk); it carries a copy of this toolkit. The Python studio
+# (`operonx-studio` on GitHub, `operonx-studio-desk` as a local folder); it carries a copy of this toolkit. The Python studio
 # that used to live here (`operonx_studio`, the `operonx-studio` command) is gone.
 #
 # The conventions linter and the project template are core's (`operonx lint`,
 # `operonx init`); `operonx-lint` and `operonx-new` are their old names.
 
 [project]
-name = "operonx-studio"
+name = "operonx-monitor"
 version = "0.3.0"
 description = "Project tooling for operonx: the manifest view, the flow extractor, typed source edits."
 requires-python = ">=3.10"

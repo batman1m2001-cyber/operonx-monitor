@@ -1,9 +1,10 @@
-# operonx-studio
+# operonx-monitor
 
 Project tooling for [operonx](https://github.com/batman1m2001-cyber/Operonx), and the studio's design documents.
 
 The studio itself is the desktop app, written in Rust, in its own repository
-(`operonx-studio-desk`). The Python studio that used to live here (the
+(`operonx-studio` on GitHub; this repository was called that until
+2026-12-08). The Python studio that used to live here (the
 `operonx_studio` package and the `operonx-studio` command) has been removed;
 its last version is 0.3.0 in this repository's history.
 
@@ -18,7 +19,7 @@ its last version is 0.3.0 in this repository's history.
 ## Commands
 
 ```sh
-operonx-studio/install.sh     # or: pip install ./operonx-studio
+operonx-monitor/install.sh    # or: pip install ./operonx-monitor
 operonx-extract PATH          # a project's flows, as JSON
 operonx-lint PATH             # old name of `operonx lint`
 operonx-new PATH              # old name of `operonx init`

@@ -6,6 +6,7 @@ first screen, its Picture and its settings, at desktop width (and the home page 
 With no username the studio must run with OPERONX_STUDIO_AUTH=off.
 """
 import sys
+
 from playwright.sync_api import sync_playwright
 
 base, out, tag = sys.argv[1].rstrip("/"), sys.argv[2], sys.argv[3]
