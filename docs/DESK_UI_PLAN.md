@@ -142,9 +142,17 @@ light theme, and what the old studio chat's extras become.
   "Add to Chat" (Alt+K), the newest runs in the side bar, Ctrl+Tab, larger
   Picture labels and visible edges are done; plan mode, accept, reject and
   deny were each tried for real with Sonnet.
-- Still open: a Claude Code session as an editor tab, lines added/removed in
-  its header; Output and Runs tabs in the panel, Ctrl+1/2/3; Ubuntu not tried;
-  not released.
+- Since then (2026-12-08, release build where measured): the JSON tree with
+  search (`key: value`, `jsontree.rs`; 27 MB: first screen 257 ms, a search 18
+  to 57 ms); phase 7's budgets met (100k-row xlsx 64 ms, CSV 114 ms, 10 MB
+  log 32 ms, page heap under 1 MB more); the panel's Output tab (`output.rs`,
+  also written to `logs/studio.log`); Claude Code as an editor tab ("Open in a
+  new tab": one conversation, in the tab or in the side bar) with its lines
+  added and removed in the tab and the header; Ctrl+3 goes to Claude Code (two
+  editor groups only); done steps quieter; the Picture's small words about
+  11 px on screen.
+- Still open: several Claude Code sessions open at once; Ubuntu not tried;
+  phase 8 (the palette), phase 9 (the Rust review); not released.
 
 ### 3a. The palette (decided 2026-12-08)
 
