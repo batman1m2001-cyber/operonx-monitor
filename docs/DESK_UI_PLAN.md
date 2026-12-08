@@ -163,8 +163,30 @@ light theme, and what the old studio chat's extras become.
   JSON tree follow it. The frame: no GitHub colour left in `desk.css`; the
   neutrals lean violet. Not done: the other themes (golden, platinum, blue),
   the canvas, the Picture, charts, one scale for type, radius and spacing.
+- Later on 2026-12-08. Repositories renamed on GitHub: the app is now
+  `operonx-studio` (was `operonx-studio-desk`), this repository is
+  `operonx-monitor`; the local folders keep their old names for now. The
+  Python studio (`operonx_studio`) is removed from this repository; the
+  toolkit and the docs stay.
+- Phase 8, more: the command palette carries Remote-SSH and the everyday
+  commands; the canvas and the screens have no blue left; the code's keywords
+  follow the studio's theme (golden, platinum, blue) while the rest of the
+  code's colours stay; font sizes and radii of the frame sit on one scale.
+  Not done: charts seen with real data, one spacing scale.
+- Projects over SSH, hardened and tried on a real server (24 cores, load
+  unchanged): the install is whole or absent (a cut upload, two machines at
+  once), a program that does not start is sent again by itself, the server
+  program runs with 2 threads at nice 10 and removes older versions nobody
+  runs, the app beats every 20 s and the program ends by its own watchdog
+  when the beats stop. Every step is a line in Output. CI keeps the Linux
+  server program for a week, to try a change on a server before a release.
+- The state folder (`~/.operonx`): `housekeeping.rs` is the one table of what
+  the studio writes there and each name's limit, swept a minute after start
+  and daily; a test fails when code writes a name with no rule. The picture
+  cache is one file a project, written over.
 - Still open: several Claude Code sessions open at once; Ubuntu not tried;
-  the rest of phase 8, phase 9 (the Rust review); not released.
+  phase 9 (the Rust review) under way as `docs/RUST_AUDIT.md` in the app's
+  repository; the plan's own move to the app's repository; not released.
 
 ### 3a. The palette (decided 2026-12-08)
 
