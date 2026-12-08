@@ -227,9 +227,8 @@ light theme, and what the old studio chat's extras become.
      Done since: the mock, approved by the owner
      (`docs/desk-ui/phase10/assistant-mock.png`), and phase 10 rewritten
      around it with its sixteen parts and the order of work. Built since,
-     each part tried for real with Sonnet: every part but 16 (see the
-     phase's list). App main at `56a33d3`. Left: part 16, the composer's
-     foot restyled.
+     each part tried for real with Sonnet: all sixteen (see the phase's
+     list). App main at `439fccf`. Phase 10 is done.
   5. **Phase 8, the rest.** Charts seen with real data; one spacing scale.
   6. **Housekeeping.** The local folders' rename (the owner: later); this
      plan and `docs/desk-ui/` move to the app's repository; the names inside
@@ -562,8 +561,9 @@ Order of work, one part done and shown before the next:
 - [x] Part 2: several sessions as tabs.
 - [x] Part 10: rewind.
 - [x] The old code paths these replace are removed.
-- [ ] Part 16: the composer's foot restyled to the mock (mode, model,
-      effort, Stop, the queue); it works today in the old style.
+- [x] Part 16: the composer's foot as the mock: mode, model and effort
+      chips under the box; attach, @, / and Send or Stop; Follow and
+      Expand in the box's corner; narrow panels drop the effort, then @ and /.
 
 Found while building, and decided:
 
