@@ -189,7 +189,7 @@ light theme, and what the old studio chat's extras become.
   `operonx-studio` on GitHub, main at `0765a15`. This repository:
   `Work/operonx-studio` locally, `operonx-monitor` on GitHub.
   What is left, in the order to take it:
-  0. **CI: check that run 48043946452 (`0765a15`) is green.** The red run
+  0. **CI: green since run 48062228185.** The red run
      was a test that failed by the time of day, not the new code: the
      insights fixture's runs are dated 2026-12-01, the default retention takes
      a playground run after 7 days, and the sweep behind the first read
@@ -226,7 +226,10 @@ light theme, and what the old studio chat's extras become.
      Claude Code's own `/` commands typed as in the CLI; make it convenient.
      Done since: the mock, approved by the owner
      (`docs/desk-ui/phase10/assistant-mock.png`), and phase 10 rewritten
-     around it with its sixteen parts and the order of work. Next: the relay.
+     around it with its sixteen parts and the order of work. Built since,
+     each part tried for real with Sonnet: every part but 16 (see the
+     phase's list). App main at `56a33d3`. Left: part 16, the composer's
+     foot restyled.
   5. **Phase 8, the rest.** Charts seen with real data; one spacing scale.
   6. **Housekeeping.** The local folders' rename (the owner: later); this
      plan and `docs/desk-ui/` move to the app's repository; the names inside
@@ -548,17 +551,34 @@ Order of work, one part done and shown before the next:
 
 - [x] The research: `docs/CLAUDE_CODE_FEATURES.md` (app's repository).
 - [x] The mock, seen and approved by the owner (2026-12-08).
-- [ ] The relay: pass on `task_*`, `rate_limit_event`, `api_retry`,
+- [x] The relay: pass on `task_*`, `rate_limit_event`, `api_retry`,
       `compact_boundary`, `init`'s lists and to-dos as typed events; label
       `Agent`; keep sub-agents' inner steps, bounded. Tests from the captured
       run.
-- [ ] Parts 1, 6 and 13: the limits strip, the retry line, the limits card.
-- [ ] Parts 3, 4 and 5: to-dos, the agent map, running behind.
-- [ ] Parts 7 and 8: the plan card and questions.
-- [ ] Parts 11, 12, 14 and 15: compaction, the `/` menu, context, MCP.
-- [ ] Part 2: several sessions as tabs.
-- [ ] Part 10: rewind.
-- [ ] The old code paths these replace are removed.
+- [x] Parts 1, 6 and 13: the limits strip, the retry line, the limits card.
+- [x] Parts 3, 4 and 5: to-dos, the agent map, running behind.
+- [x] Parts 7 and 8: the plan card and questions.
+- [x] Parts 11, 12, 14 and 15: compaction, the `/` menu, context, MCP.
+- [x] Part 2: several sessions as tabs.
+- [x] Part 10: rewind.
+- [x] The old code paths these replace are removed.
+- [ ] Part 16: the composer's foot restyled to the mock (mode, model,
+      effort, Stop, the queue); it works today in the old style.
+
+Found while building, and decided:
+
+- Auto-compact is Auto or at N tokens (at least 100k), with no Off: the
+  CLI's `/autocompact` takes `auto|<tokens>` and refuses off. The mock's
+  Off is not built.
+- Each Edit, MultiEdit and Write shows its own diff under its step, as
+  Claude Code does (the CLI's `structuredPatch`, cut in Rust to 240 lines);
+  a failed step is red, a done one green.
+- The `/` menu's words come from the CLI's `initialize` answer (every
+  command with its description and argument), kept ten minutes a folder.
+- Rewind uses the CLI's `rewind_files` with file checkpoints on
+  (`CLAUDE_CODE_ENABLE_SDK_FILE_CHECKPOINTING`) and the message id from
+  `--replay-user-messages`; checkpoints carry across the per-turn forks.
+  Files changed by Bash or sub-agents are not put back (the CLI's limit).
 
 ## 7. Risks
 
